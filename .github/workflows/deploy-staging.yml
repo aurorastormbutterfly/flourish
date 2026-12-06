@@ -17,8 +17,10 @@ concurrency:
 
 env:
   AWS_REGION: eu-west-2
-  ECR_REPOSITORY: flourish-api-staging
-  LAMBDA_FUNCTION_NAME: flourish-api-staging
+  API_ECR_REPOSITORY: flourish-api-staging
+  API_LAMBDA_FUNCTION_NAME: flourish-api-staging
+  WEB_ECR_REPOSITORY: flourish-web-staging
+  WEB_LAMBDA_FUNCTION_NAME: flourish-web-staging
 
 jobs:
   deploy-api:
@@ -65,10 +67,10 @@ jobs:
           provenance: false
           sbom: false
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
-            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.API_ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.API_ECR_REPOSITORY }}:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
 
       - name: Set up uv and Python
         uses: astral-sh/setup-uv@v5
@@ -86,16 +88,82 @@ jobs:
 
       - name: Update staging Lambda function code
         env:
-          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.API_ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
         run: |
-          if aws lambda get-function --function-name "${LAMBDA_FUNCTION_NAME}" >/dev/null 2>&1; then
+          if aws lambda get-function --function-name "${API_LAMBDA_FUNCTION_NAME}" >/dev/null 2>&1; then
             aws lambda update-function-code \
-              --function-name "${LAMBDA_FUNCTION_NAME}" \
+              --function-name "${API_LAMBDA_FUNCTION_NAME}" \
               --image-uri "${IMAGE_URI}"
             aws lambda wait function-updated-v2 \
-              --function-name "${LAMBDA_FUNCTION_NAME}"
+              --function-name "${API_LAMBDA_FUNCTION_NAME}"
           else
-            echo "Lambda function ${LAMBDA_FUNCTION_NAME} does not exist yet."
+            echo "Lambda function ${API_LAMBDA_FUNCTION_NAME} does not exist yet."
+            echo "Image pushed to ${IMAGE_URI}. Create the function in AWS Lambda pointing to this image."
+          fi
+
+  deploy-web:
+    name: Deploy Next.js frontend to AWS staging
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    steps:
+      - name: Resolve target commit SHA
+        id: target
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Lambda-compatible frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          build-args: |
+            NEXT_PUBLIC_API_URL=
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.WEB_ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.WEB_ECR_REPOSITORY }}:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Update staging frontend Lambda function code
+        env:
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.WEB_ECR_REPOSITORY }}:${{ steps.target.outputs.sha }}
+        run: |
+          if aws lambda get-function --function-name "${WEB_LAMBDA_FUNCTION_NAME}" >/dev/null 2>&1; then
+            aws lambda update-function-code \
+              --function-name "${WEB_LAMBDA_FUNCTION_NAME}" \
+              --image-uri "${IMAGE_URI}"
+            aws lambda wait function-updated-v2 \
+              --function-name "${WEB_LAMBDA_FUNCTION_NAME}"
+          else
+            echo "Lambda function ${WEB_LAMBDA_FUNCTION_NAME} does not exist yet."
             echo "Image pushed to ${IMAGE_URI}. Create the function in AWS Lambda pointing to this image."
           fi
 

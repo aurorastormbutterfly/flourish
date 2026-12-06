@@ -1,8 +1,10 @@
-from collections.abc import AsyncIterator
+import hmac
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.checkins import router as checkins_router
@@ -42,6 +44,24 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    if app_settings.origin_verify_secret:
+        expected_origin_secret = app_settings.origin_verify_secret
+
+        @app.middleware("http")
+        async def verify_origin_header(
+            request: Request,
+            call_next: Callable[[Request], Awaitable[Response]],
+        ) -> Response:
+            if request.url.path == "/health":
+                return await call_next(request)
+            provided_secret = request.headers.get("x-origin-verify", "")
+            if not hmac.compare_digest(provided_secret, expected_origin_secret):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Forbidden"},
+                )
+            return await call_next(request)
 
     @app.get("/health", response_model=HealthResponse, tags=["health"])
     def health_check() -> HealthResponse:

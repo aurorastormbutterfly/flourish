@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False
+    origin_verify_secret: str | None = Field(default=None, repr=False)
 
     google_client_id: str | None = None
     google_client_secret: str | None = Field(default=None, repr=False)

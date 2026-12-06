@@ -56,3 +56,32 @@ def test_settings_parses_comma_separated_cors_origins() -> None:
         "http://127.0.0.1:3000",
     ]
 
+
+def test_origin_verify_secret_blocks_direct_api_requests_and_allows_cloudfront() -> None:
+    app = create_app(
+        Settings(
+            cors_origins="http://localhost:3000",
+            jwt_secret_key=TEST_JWT_SECRET,
+            origin_verify_secret="expected-cloudfront-secret",
+        )
+    )
+    client = TestClient(app)
+
+    blocked_missing = client.get("/api/v1/auth/me")
+    blocked_wrong = client.get(
+        "/api/v1/auth/me",
+        headers={"X-Origin-Verify": "wrong-secret"},
+    )
+    allowed_health = client.get("/health")
+    allowed_with_header = client.get(
+        "/api/v1/auth/me",
+        headers={"X-Origin-Verify": "expected-cloudfront-secret"},
+    )
+
+    assert blocked_missing.status_code == 403
+    assert blocked_wrong.status_code == 403
+    assert allowed_health.status_code == 200
+    # Reaches auth dependency (401 without Bearer token) rather than 403
+    assert allowed_with_header.status_code == 401
+
+
