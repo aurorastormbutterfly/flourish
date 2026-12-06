@@ -1,0 +1,78 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AuthProvider } from "@/context/AuthContext";
+import { DashboardShell } from "./DashboardShell";
+
+const replaceMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: replaceMock,
+    replace: replaceMock,
+  }),
+}));
+
+describe("DashboardShell", () => {
+  beforeEach(() => {
+    replaceMock.mockReset();
+  });
+
+  it("redirects unauthenticated visitors to /login when refresh fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "Refresh token missing" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    render(
+      <AuthProvider>
+        <DashboardShell />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith("/login");
+    });
+  });
+
+  it("restores the session and renders the signed-in dashboard with sign out", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            access_token: "refreshed-access-token",
+            token_type: "bearer",
+            user: {
+              id: "00000000-0000-0000-0000-000000000001",
+              email: "test-user@example.com",
+              full_name: "Test User",
+              created_at: "2026-12-06T12:00:00Z",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    render(
+      <AuthProvider>
+        <DashboardShell />
+      </AuthProvider>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /welcome, test user/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("test-user@example.com")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith("/login");
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+});

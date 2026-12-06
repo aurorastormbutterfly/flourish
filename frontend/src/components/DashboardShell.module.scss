@@ -1,0 +1,89 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: tokens.$space-6 tokens.$space-4;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-6;
+
+  &:focus {
+    outline: none;
+  }
+
+  @include mixins.respond-md {
+    padding: tokens.$space-8 tokens.$space-6;
+  }
+}
+
+.statusMessage {
+  @include mixins.card;
+  color: tokens.$colour-text-muted;
+  font-size: 1rem;
+}
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: tokens.$space-4;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-1;
+}
+
+.heading {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  color: tokens.$colour-text;
+}
+
+.email {
+  font-size: 0.9375rem;
+  color: tokens.$colour-text-muted;
+}
+
+.signOutButton {
+  @include mixins.focus-ring;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-4;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: tokens.$colour-accent;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.card {
+  @include mixins.card;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+}
+
+.cardHeading {
+  font-size: 1.125rem;
+  color: tokens.$colour-text;
+}
+
+.cardBody {
+  font-size: 0.9375rem;
+  color: tokens.$colour-text-muted;
+}

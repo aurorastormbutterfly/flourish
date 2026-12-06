@@ -1,0 +1,75 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.header {
+  border-bottom: 1px solid tokens.$colour-border;
+  background-color: tokens.$colour-surface;
+}
+
+.headerInner {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: tokens.$space-3 tokens.$space-4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: tokens.$space-3;
+
+  @include mixins.respond-md {
+    padding: tokens.$space-4 tokens.$space-6;
+  }
+}
+
+.brand {
+  @include mixins.focus-ring;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: tokens.$colour-accent;
+  text-decoration: none;
+  border-radius: tokens.$radius-sm;
+  padding: tokens.$space-1 tokens.$space-2;
+  margin-left: -(tokens.$space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$space-3;
+}
+
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: tokens.$space-3;
+}
+
+.navLink {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  min-height: tokens.$touch-target-min;
+  padding: 0 tokens.$space-2;
+  border-radius: tokens.$radius-sm;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: tokens.$colour-accent;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  &[aria-current="page"] {
+    color: tokens.$colour-accent;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AppHeader } from "@/components/AppHeader";
+import { AuthProvider } from "@/context/AuthContext";
 import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
 import "@/styles/globals.scss";
-import styles from "./layout.module.scss";
 
 export const metadata: Metadata = {
   title: "Flourish",
@@ -32,13 +32,10 @@ export default async function RootLayout({
         <a href="#main-content" className="skipLink">
           Skip to main content
         </a>
-        <header className={styles.header}>
-          <div className={styles.headerInner}>
-            <span className={styles.brand}>Flourish</span>
-            <ThemeToggle initialTheme={savedTheme} />
-          </div>
-        </header>
-        {children}
+        <AuthProvider>
+          <AppHeader initialTheme={savedTheme} />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

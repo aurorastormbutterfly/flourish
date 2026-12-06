@@ -21,7 +21,7 @@
 .intro {
   display: flex;
   flex-direction: column;
-  gap: tokens.$space-3;
+  gap: tokens.$space-4;
 }
 
 .heading {
@@ -34,4 +34,49 @@
   font-size: 1.0625rem;
   color: tokens.$colour-text-muted;
   max-width: 38rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$space-3;
+}
+
+.primaryLink {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-5;
+  border-radius: tokens.$radius-sm;
+  border: 1.5px solid tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
+  }
+}
+
+.secondaryLink {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-5;
+  border-radius: tokens.$radius-sm;
+  border: 1.5px solid tokens.$colour-border-strong;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    border-color: tokens.$colour-accent;
+  }
 }
