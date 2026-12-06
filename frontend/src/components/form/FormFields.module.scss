@@ -1,0 +1,105 @@
+@use "../../styles/tokens" as tokens;
+@use "../../styles/mixins" as mixins;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-2;
+}
+
+.checkboxField {
+  justify-content: flex-end;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: tokens.$colour-text;
+}
+
+.input,
+.select {
+  @include mixins.focus-ring;
+  width: 100%;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-2;
+  min-height: tokens.$touch-target-min;
+  padding: 0 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: tokens.$colour-accent;
+  }
+}
+
+.button {
+  @include mixins.focus-ring;
+  min-height: tokens.$touch-target-min;
+  border-radius: tokens.$radius-sm;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.buttonPrimary {
+  align-self: flex-start;
+  padding: tokens.$space-3 tokens.$space-5;
+  border: 1.5px solid tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+  font-size: 1rem;
+
+  &:hover:not(:disabled) {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
+  }
+}
+
+.buttonSecondary {
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.875rem;
+
+  &:hover:not(:disabled) {
+    border-color: tokens.$colour-accent;
+  }
+}
+
+.buttonDanger {
+  justify-self: start;
+  padding: tokens.$space-1 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-status-error;
+  background-color: tokens.$colour-status-error-bg;
+  color: tokens.$colour-status-error;
+  font-size: 0.875rem;
+}
