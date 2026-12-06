@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.checkin import CheckIn
     from app.models.oauth_account import OAuthAccount
 
 
@@ -39,6 +40,10 @@ class User(Base):
     )
 
     oauth_accounts: Mapped[list["OAuthAccount"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    check_ins: Mapped[list["CheckIn"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

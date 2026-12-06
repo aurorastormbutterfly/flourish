@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.checkins import router as checkins_router
 from app.config import Settings, load_settings
 from app.core.google_oauth import GoogleOAuthClient, GoogleOAuthClientProtocol
 from app.db.session import create_db_engine, create_session_factory
@@ -44,5 +45,6 @@ def create_app(
         return HealthResponse(status="ok", service="flourish-api")
 
     app.include_router(auth_router)
+    app.include_router(checkins_router)
 
     return app

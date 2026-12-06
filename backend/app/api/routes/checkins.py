@@ -1,0 +1,64 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_current_user
+from app.db.session import get_db
+from app.models.user import User
+from app.schemas.checkin import (
+    CheckInCreate,
+    CheckInListResponse,
+    CheckInResponse,
+)
+from app.services.checkin_service import (
+    create_checkin,
+    delete_checkin,
+    get_suggested_cycle_day,
+    list_checkins,
+)
+
+router = APIRouter(prefix="/api/v1/checkins", tags=["checkins"])
+
+
+@router.post(
+    "",
+    response_model=CheckInResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def log_checkin(
+    payload: CheckInCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CheckInResponse:
+    checkin = create_checkin(db, current_user.id, payload)
+    return CheckInResponse.model_validate(checkin)
+
+
+@router.get("", response_model=CheckInListResponse)
+def get_checkins(
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CheckInListResponse:
+    items = list_checkins(db, current_user.id, limit=limit)
+    suggested_cycle_day = get_suggested_cycle_day(db, current_user.id)
+    return CheckInListResponse(
+        items=[CheckInResponse.model_validate(item) for item in items],
+        suggested_cycle_day=suggested_cycle_day,
+    )
+
+
+@router.delete("/{checkin_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_checkin(
+    checkin_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    deleted = delete_checkin(db, current_user.id, checkin_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Check-in not found",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
