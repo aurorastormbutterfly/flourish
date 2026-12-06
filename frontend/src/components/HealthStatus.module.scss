@@ -72,16 +72,18 @@
 .retryButton {
   @include mixins.focus-ring;
   align-self: flex-start;
+  min-height: tokens.$touch-target-min;
   padding: tokens.$space-2 tokens.$space-4;
   border: 1px solid tokens.$colour-accent;
   border-radius: tokens.$radius-sm;
   background-color: tokens.$colour-accent;
-  color: #ffffff;
+  color: tokens.$colour-on-accent;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    opacity: 0.92;
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
   }
 }

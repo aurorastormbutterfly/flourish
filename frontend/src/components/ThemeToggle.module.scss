@@ -1,0 +1,56 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.toggleButton {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-3;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-pill;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: tokens.$colour-accent;
+  }
+}
+
+.label {
+  line-height: 1.2;
+}
+
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.5rem;
+  height: 1.375rem;
+  padding: 0.125rem;
+  border-radius: tokens.$radius-pill;
+  background-color: tokens.$colour-border-strong;
+  transition: background-color 150ms ease;
+}
+
+.trackActive {
+  background-color: tokens.$colour-accent;
+}
+
+.thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background-color: tokens.$colour-surface;
+  transform: translateX(0);
+  transition: transform 150ms ease;
+}
+
+.thumbActive {
+  background-color: tokens.$colour-on-accent;
+  transform: translateX(1.125rem);
+}
