@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -8,7 +9,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Flourish API"
     cors_origins: str = "http://localhost:3000"
-    database_url: str = "postgresql+psycopg://flourish:flourish_dev@localhost:5432/flourish"
+    database_url: str = (
+        "postgresql+psycopg://flourish:flourish_dev@localhost:5432/flourish"
+    )
+    jwt_secret_key: str = Field(min_length=32)
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
+    cookie_secure: bool = False
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -18,4 +26,8 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        return [
+            origin.strip()
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]

@@ -8,7 +8,7 @@ Flourish is a planned API-first chronic condition tracking platform, starting wi
 
 PostgreSQL runs locally through Docker Compose.
 
-1. Copy the example environment file:
+1. Copy the example environment file and set a real random `JWT_SECRET_KEY` (at least 32 characters, e.g. via `openssl rand -hex 32`):
 
    ```bash
    cp .env.example .env
