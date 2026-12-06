@@ -1,0 +1,21 @@
+@use "tokens" as tokens;
+
+@mixin card {
+  background-color: tokens.$colour-surface;
+  border: 1px solid tokens.$colour-border;
+  border-radius: tokens.$radius-lg;
+  padding: tokens.$space-5;
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid tokens.$colour-accent;
+    outline-offset: 2px;
+  }
+}
+
+@mixin respond-md {
+  @media (min-width: tokens.$breakpoint-md) {
+    @content;
+  }
+}

@@ -1,0 +1,43 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.main {
+  min-height: 100vh;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: tokens.$space-6 tokens.$space-4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: tokens.$space-6;
+
+  @include mixins.respond-md {
+    padding: tokens.$space-8 tokens.$space-6;
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+}
+
+.eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: tokens.$colour-accent;
+}
+
+.heading {
+  font-size: 2rem;
+  line-height: 1.2;
+  color: tokens.$colour-text;
+}
+
+.lead {
+  font-size: 1.0625rem;
+  color: tokens.$colour-text-muted;
+  max-width: 38rem;
+}

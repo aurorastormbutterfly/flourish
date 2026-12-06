@@ -56,3 +56,31 @@ Requires Python 3.12+ and `uv`.
    ```bash
    uv run pytest
    ```
+
+### 3. Frontend (Next.js + SCSS Modules)
+
+Requires Node.js 20+ and `npm`.
+
+1. Install frontend dependencies:
+
+   ```bash
+   cd frontend
+   npm install
+   ```
+
+2. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+3. Open `http://localhost:3000` in your browser. With the backend running on port `8000`, the page should show **Connected** (`flourish-api`).
+   *(To point the frontend at a different API URL, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.)*
+
+4. Run the frontend test suite and type check:
+
+   ```bash
+   npm test
+   npm run typecheck
+   ```
+

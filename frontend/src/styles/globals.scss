@@ -1,0 +1,29 @@
+@use "tokens" as tokens;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: tokens.$colour-bg;
+  color: tokens.$colour-text;
+  font-family: tokens.$font-sans;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}

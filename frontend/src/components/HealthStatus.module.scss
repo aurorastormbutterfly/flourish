@@ -1,0 +1,87 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.card {
+  @include mixins.card;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-4;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: tokens.$space-3;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: tokens.$colour-text;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-2;
+  padding: tokens.$space-1 tokens.$space-3;
+  border-radius: tokens.$radius-pill;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badgeLoading {
+  background-color: tokens.$colour-status-warn-bg;
+  color: tokens.$colour-status-warn;
+}
+
+.badgeOk {
+  background-color: tokens.$colour-status-ok-bg;
+  color: tokens.$colour-status-ok;
+}
+
+.badgeError {
+  background-color: tokens.$colour-status-error-bg;
+  color: tokens.$colour-status-error;
+}
+
+.details {
+  font-size: 0.9375rem;
+  color: tokens.$colour-text-muted;
+}
+
+.serviceName {
+  font-family: tokens.$font-mono;
+  font-size: 0.875rem;
+  color: tokens.$colour-text;
+  background-color: tokens.$colour-bg;
+  padding: 0.125rem tokens.$space-2;
+  border-radius: tokens.$radius-sm;
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+  font-size: 0.9375rem;
+  color: tokens.$colour-status-error;
+}
+
+.retryButton {
+  @include mixins.focus-ring;
+  align-self: flex-start;
+  padding: tokens.$space-2 tokens.$space-4;
+  border: 1px solid tokens.$colour-accent;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-accent;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.92;
+  }
+}
