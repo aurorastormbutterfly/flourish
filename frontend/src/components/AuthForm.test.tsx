@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "@/context/AuthContext";
+import { getOAuthErrorMessage, GOOGLE_SIGN_IN_URL } from "@/lib/auth";
 import { AuthForm } from "./AuthForm";
 
 const pushMock = vi.fn();
@@ -115,5 +116,35 @@ describe("AuthForm", () => {
 
     expect(passwordInput).toHaveAttribute("type", "text");
     expect(toggleButton).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders a Continue with Google link pointing to the backend OAuth start endpoint", () => {
+    renderWithAuth("login");
+
+    const googleLink = screen.getByRole("link", {
+      name: /continue with google/i,
+    });
+    expect(googleLink).toHaveAttribute("href", GOOGLE_SIGN_IN_URL);
+  });
+
+  it("displays an accessible alert when an OAuth initial error is provided", () => {
+    render(
+      <AuthProvider skipInitialRefresh>
+        <AuthForm mode="login" initialError="Google sign-in was cancelled." />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Google sign-in was cancelled.",
+    );
+  });
+
+  it("maps OAuth error codes to plain-English messages", () => {
+    expect(getOAuthErrorMessage("google_cancelled")).toMatch(/cancelled/i);
+    expect(getOAuthErrorMessage("google_state_invalid")).toMatch(/expired/i);
+    expect(getOAuthErrorMessage("google_auth_failed")).toMatch(
+      /unable to sign in/i,
+    );
+    expect(getOAuthErrorMessage(null)).toBeNull();
   });
 });

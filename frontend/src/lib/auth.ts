@@ -1,5 +1,24 @@
 import { API_BASE_URL, ApiError, extractApiErrorMessage } from "./api";
 
+export const GOOGLE_SIGN_IN_URL = `${API_BASE_URL}/api/v1/auth/google/start`;
+
+export function getOAuthErrorMessage(
+  errorCode: string | null | undefined,
+): string | null {
+  if (!errorCode) {
+    return null;
+  }
+  switch (errorCode) {
+    case "google_cancelled":
+      return "Google sign-in was cancelled.";
+    case "google_state_invalid":
+      return "Your Google sign-in session expired. Please try again.";
+    case "google_auth_failed":
+    default:
+      return "Unable to sign in with Google. Please try again.";
+  }
+}
+
 export interface AuthUser {
   id: string;
   email: string;
