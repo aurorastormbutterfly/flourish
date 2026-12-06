@@ -4,13 +4,19 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.google_oauth import GoogleIdentity
 from app.core.security import hash_password, verify_password
+from app.models.oauth_account import OAuthAccount
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
 
 
 class EmailAlreadyRegisteredError(Exception):
     """Raised when attempting to register an email address that already exists."""
+
+
+class UnverifiedOAuthEmailError(Exception):
+    """Raised when an OAuth provider returns an email address that is not verified."""
 
 
 def normalise_email(email: str) -> str:
@@ -57,4 +63,45 @@ def authenticate_user(db: Session, email: str, password: str) -> User | None:
     password_matches = verify_password(password, hashed_password)
     if user is None or not password_matches:
         return None
+    return user
+
+
+def find_or_create_oauth_user(
+    db: Session,
+    provider: str,
+    identity: GoogleIdentity,
+) -> User:
+    linked_account_query = select(OAuthAccount).where(
+        OAuthAccount.provider == provider,
+        OAuthAccount.provider_user_id == identity.subject,
+    )
+    existing_link = db.scalar(linked_account_query)
+    if existing_link is not None:
+        return existing_link.user
+
+    if not identity.email_verified:
+        raise UnverifiedOAuthEmailError("OAuth provider email is not verified")
+
+    normalised_email = normalise_email(identity.email)
+    user = get_user_by_email(db, normalised_email)
+
+    if user is None:
+        user = User(
+            email=normalised_email,
+            hashed_password=None,
+            full_name=identity.full_name,
+        )
+        db.add(user)
+        db.flush()
+    elif user.full_name is None and identity.full_name is not None:
+        user.full_name = identity.full_name
+
+    oauth_link = OAuthAccount(
+        user_id=user.id,
+        provider=provider,
+        provider_user_id=identity.subject,
+    )
+    db.add(oauth_link)
+    db.commit()
+    db.refresh(user)
     return user

@@ -3,6 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.core.google_oauth import GoogleOAuthClientProtocol
 from app.core.security import InvalidTokenError, decode_token
 from app.db.session import get_db
 from app.models.user import User
@@ -13,6 +14,10 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def get_google_oauth_client(request: Request) -> GoogleOAuthClientProtocol:
+    return request.app.state.google_oauth_client
 
 
 def _unauthorized_exception(detail: str = "Not authenticated") -> HTTPException:

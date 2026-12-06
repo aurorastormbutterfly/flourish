@@ -9,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Flourish API"
     cors_origins: str = "http://localhost:3000"
+    frontend_url: str = "http://localhost:3000"
     database_url: str = (
         "postgresql+psycopg://flourish:flourish_dev@localhost:5432/flourish"
     )
@@ -17,6 +18,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False
+
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -32,9 +37,12 @@ class Settings(BaseSettings):
             if origin.strip()
         ]
 
+    @property
+    def google_oauth_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
 
 def load_settings(*, env_file: Path | None = REPO_ROOT / ".env") -> Settings:
     # Pydantic BaseSettings populates required fields from environment variables
     # and accepts _env_file at runtime, which static dataclass checkers do not model.
     return Settings(_env_file=env_file)  # pyright: ignore[reportCallIssue]
-

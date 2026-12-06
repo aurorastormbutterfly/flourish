@@ -6,11 +6,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.auth import router as auth_router
 from app.config import Settings, load_settings
+from app.core.google_oauth import GoogleOAuthClient, GoogleOAuthClientProtocol
 from app.db.session import create_db_engine, create_session_factory
 from app.schemas.health import HealthResponse
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    google_oauth_client: GoogleOAuthClientProtocol | None = None,
+) -> FastAPI:
     app_settings = settings or load_settings()
     db_engine = create_db_engine(app_settings.database_url)
     session_factory = create_session_factory(db_engine)
@@ -24,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = app_settings
     app.state.db_engine = db_engine
     app.state.session_factory = session_factory
+    app.state.google_oauth_client = google_oauth_client or GoogleOAuthClient()
 
     app.add_middleware(
         CORSMiddleware,
