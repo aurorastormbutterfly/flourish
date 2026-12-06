@@ -64,3 +64,102 @@ jobs:
 
       - name: Build Next.js app
         run: npm run build
+
+  e2e:
+    name: End-to-end user journey
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: flourish
+          POSTGRES_PASSWORD: flourish_ci_password
+          POSTGRES_DB: flourish
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U flourish -d flourish"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql+psycopg://flourish:flourish_ci_password@localhost:5432/flourish
+      JWT_SECRET_KEY: ci-only-ephemeral-jwt-secret-key-at-least-32-chars
+      CORS_ORIGINS: http://localhost:3000
+      FRONTEND_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Apply database migrations
+        working-directory: backend
+        run: uv run alembic upgrade head
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Build Next.js app
+        working-directory: frontend
+        run: npm run build
+
+      - name: Run Playwright E2E tests
+        run: |
+          set -euo pipefail
+          uv run --directory backend uvicorn app.main:app --host 0.0.0.0 --port 8000 > /tmp/api.log 2>&1 &
+          API_PID=$!
+          npm run start --prefix frontend -- --port 3000 > /tmp/web.log 2>&1 &
+          WEB_PID=$!
+          trap 'kill $API_PID $WEB_PID 2>/dev/null || true' EXIT
+
+          wait_for_url() {
+            local url="$1"
+            local label="$2"
+            local log_file="$3"
+            for attempt in $(seq 1 30); do
+              if curl -sf "$url" > /dev/null; then
+                return 0
+              fi
+              sleep 1
+            done
+            echo "$label did not become ready at $url"
+            cat "$log_file"
+            return 1
+          }
+
+          wait_for_url "http://localhost:8000/health" "FastAPI backend" "/tmp/api.log"
+          wait_for_url "http://localhost:3000" "Next.js frontend" "/tmp/web.log"
+
+          npm run test:e2e --prefix frontend
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7

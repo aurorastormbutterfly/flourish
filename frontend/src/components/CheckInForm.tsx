@@ -55,6 +55,12 @@ export function CheckInForm({
     useState<CheckInCreatePayload | null>(null);
   const [pendingMealMatch, setPendingMealMatch] =
     useState<DuplicateMealMatch | null>(null);
+  const [resolvedMealDrafts, setResolvedMealDrafts] = useState<
+    MealDraft[] | null
+  >(null);
+  const [acknowledgedDuplicateIds, setAcknowledgedDuplicateIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
 
   useEffect(() => {
     if (suggestedCycleDay !== null) {
@@ -88,13 +94,19 @@ export function CheckInForm({
     });
   }
 
+  function resetDuplicateMealQueue() {
+    setPendingMealMatch(null);
+    setResolvedMealDrafts(null);
+    setAcknowledgedDuplicateIds(new Set());
+  }
+
   async function submitPayload(payload: CheckInCreatePayload) {
     setIsSubmitting(true);
     try {
       await onSubmitCheckIn(payload);
       setPendingConflicts([]);
       setPendingPayload(null);
-      setPendingMealMatch(null);
+      resetDuplicateMealQueue();
       setEpisodeDraft(createInitialEpisodeDraft());
       setDailyLogDraft((current) => ({
         ...createInitialDailyLogDraft(suggestedCycleDay),
@@ -135,13 +147,14 @@ export function CheckInForm({
     setSuccessMessage(null);
     setPendingConflicts([]);
     setPendingPayload(null);
-    setPendingMealMatch(null);
+    resetDuplicateMealQueue();
 
     const duplicateMatch = findDuplicateMealTypeMatch(
       todayMeals,
       dailyLogDraft.meals,
     );
     if (duplicateMatch !== null) {
+      setResolvedMealDrafts(dailyLogDraft.meals);
       setPendingMealMatch(duplicateMatch);
       return;
     }
@@ -156,9 +169,10 @@ export function CheckInForm({
       return;
     }
 
-    const resolvedDrafts: MealDraft[] =
+    const workingDrafts = resolvedMealDrafts ?? dailyLogDraft.meals;
+    const nextDrafts: MealDraft[] =
       resolution === "add_to_existing"
-        ? dailyLogDraft.meals.map((draft) =>
+        ? workingDrafts.map((draft) =>
             draft.id === pendingMealMatch.draftId
               ? {
                   ...draft,
@@ -168,10 +182,25 @@ export function CheckInForm({
                 }
               : draft,
           )
-        : dailyLogDraft.meals;
+        : workingDrafts;
 
-    setPendingMealMatch(null);
-    await validateAndSubmit(resolvedDrafts);
+    const nextAcknowledged = new Set(acknowledgedDuplicateIds);
+    nextAcknowledged.add(pendingMealMatch.draftId);
+
+    const nextDuplicate = findDuplicateMealTypeMatch(
+      todayMeals,
+      nextDrafts,
+      nextAcknowledged,
+    );
+    if (nextDuplicate !== null) {
+      setResolvedMealDrafts(nextDrafts);
+      setAcknowledgedDuplicateIds(nextAcknowledged);
+      setPendingMealMatch(nextDuplicate);
+      return;
+    }
+
+    resetDuplicateMealQueue();
+    await validateAndSubmit(nextDrafts);
   }
 
   async function handleConfirmReplace() {
@@ -213,7 +242,7 @@ export function CheckInForm({
         onResolveMeal={(resolution) =>
           void handleResolveDuplicateMeal(resolution)
         }
-        onCancelMeal={() => setPendingMealMatch(null)}
+        onCancelMeal={resetDuplicateMealQueue}
         onConfirmReplace={() => void handleConfirmReplace()}
         onCancelReplace={() => {
           setPendingConflicts([]);

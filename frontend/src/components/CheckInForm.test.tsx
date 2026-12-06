@@ -266,6 +266,93 @@ describe("CheckInForm", () => {
     });
   });
 
+  it("prompts sequentially when two duplicate meals and a scalar conflict are submitted together", async () => {
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new CheckInConflictError("Conflicting values", [
+          {
+            field: "sleep_hours",
+            label: "Sleep (hours)",
+            existing_value: 7,
+            incoming_value: 6.5,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(undefined);
+    const todayMeals = [
+      { type: "breakfast" as const, time: "08:00", food: "Toast" },
+      { type: "lunch" as const, time: "13:00", food: "Soup" },
+    ];
+
+    render(
+      <CheckInForm
+        suggestedCycleDay={null}
+        todayMeals={todayMeals}
+        onSubmitCheckIn={onSubmit}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
+      target: { value: "6.5" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
+
+    const mealTypeSelects = screen.getAllByLabelText(/meal type/i);
+    const foodInputs = screen.getAllByLabelText(/food eaten/i);
+
+    fireEvent.change(mealTypeSelects[0], { target: { value: "breakfast" } });
+    fireEvent.change(foodInputs[0], { target: { value: "Orange juice" } });
+    fireEvent.change(mealTypeSelects[1], { target: { value: "lunch" } });
+    fireEvent.change(foodInputs[1], { target: { value: "Bread roll" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    // Modal 1: Breakfast duplicate
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /already logged breakfast today/i,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /add to existing breakfast/i }),
+    );
+
+    // Modal 2: Lunch duplicate
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /already logged lunch today/i,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /add to existing lunch/i }),
+    );
+
+    // Modal 3: Sleep 409 conflict
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /sleep \(hours\)/i,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /replace existing values/i }),
+    );
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          sleep_hours: 6.5,
+          on_conflict: "replace",
+          meals_mode: "replace",
+          custom_fields: {
+            meals: [
+              { type: "breakfast", time: "08:00", food: "Toast, Orange juice" },
+              { type: "lunch", time: "13:00", food: "Soup, Bread roll" },
+            ],
+            meals_count: 2,
+          },
+        }),
+      );
+    });
+  });
+
   it("resets cycle day to 1 when clicking Started period", () => {
     render(<CheckInForm suggestedCycleDay={27} onSubmitCheckIn={vi.fn()} />);
 

@@ -1,0 +1,178 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export type MealTypeOption = "breakfast" | "brunch" | "lunch" | "dinner" | "snack";
+export type MealUpdateModeOption = "add" | "replace";
+export type StressLevelOption = "low" | "moderate" | "high";
+
+export interface NewMealInput {
+  type: MealTypeOption;
+  time?: string;
+  food: string;
+}
+
+export interface UpdateExistingMealInput {
+  targetMealIndex?: number;
+  updateMode?: MealUpdateModeOption;
+  time?: string;
+  food: string;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export class DashboardPage {
+  readonly checkInSection: Locator;
+  readonly historySection: Locator;
+  readonly historyCards: Locator;
+
+  constructor(private readonly page: Page) {
+    this.checkInSection = page.getByRole("region", { name: "Log a check-in" });
+    this.historySection = page.getByRole("region", { name: "Recent check-ins" });
+    this.historyCards = this.historySection.locator(":scope > ul > li");
+  }
+
+  async goto(): Promise<void> {
+    await this.page.goto("/dashboard");
+    await this.waitUntilReady();
+  }
+
+  async expectSignedIn(displayName?: string): Promise<void> {
+    await expect(this.page).toHaveURL(/\/dashboard/);
+    const headingPattern = displayName
+      ? new RegExp(`^Welcome, ${escapeRegExp(displayName)}$`, "i")
+      : /^Welcome,/i;
+    await expect(
+      this.page.getByRole("heading", { name: headingPattern }),
+    ).toBeVisible();
+  }
+
+  async waitUntilReady(displayName?: string): Promise<void> {
+    await this.expectSignedIn(displayName);
+    await expect(
+      this.historySection.getByText("Loading your check-ins..."),
+    ).toBeHidden();
+  }
+
+  async fillSleepHours(hours: string): Promise<void> {
+    await this.checkInSection.getByLabel("Sleep (hours)").fill(hours);
+  }
+
+  async fillBedtime(time: string): Promise<void> {
+    await this.checkInSection.getByLabel("Bedtime (approx.)").fill(time);
+  }
+
+  async fillWaterLitres(litres: string): Promise<void> {
+    await this.checkInSection.getByLabel("Water / fluids (litres)").fill(litres);
+  }
+
+  async selectStressLevel(level: StressLevelOption): Promise<void> {
+    await this.checkInSection.getByLabel("Stress level").selectOption(level);
+  }
+
+  async addNewMeal(input: NewMealInput): Promise<void> {
+    await this.checkInSection
+      .getByRole("button", { name: "+ Log meal" })
+      .click();
+    await this.checkInSection
+      .getByLabel("Meal type")
+      .last()
+      .selectOption(input.type);
+    if (input.time !== undefined) {
+      await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
+    }
+    await this.checkInSection.getByLabel("Food eaten").last().fill(input.food);
+  }
+
+  async addUpdateExistingMeal(input: UpdateExistingMealInput): Promise<void> {
+    const targetMealIndex = input.targetMealIndex ?? 0;
+    const updateMode = input.updateMode ?? "add";
+
+    await this.checkInSection
+      .getByRole("button", { name: "+ Log meal" })
+      .click();
+    await this.checkInSection.getByLabel("Update existing meal").last().check();
+    await this.checkInSection
+      .getByLabel("Which meal")
+      .last()
+      .selectOption(String(targetMealIndex));
+    await this.checkInSection
+      .getByLabel("Update action")
+      .last()
+      .selectOption(updateMode);
+    if (input.time !== undefined) {
+      await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
+    }
+    await this.checkInSection.getByLabel("Food eaten").last().fill(input.food);
+  }
+
+  async submitCheckIn(): Promise<void> {
+    await this.checkInSection
+      .getByRole("button", { name: "Save check-in" })
+      .click();
+  }
+
+  async expectSavedStatus(): Promise<void> {
+    await expect(this.checkInSection.getByRole("status")).toHaveText(
+      "Check-in saved.",
+    );
+  }
+
+  async confirmDuplicateMealModal(
+    mealLabel: string,
+    action: "add_to_existing" | "keep_separate",
+  ): Promise<void> {
+    const dialog = this.page.getByRole("dialog", {
+      name: new RegExp(`You already logged ${escapeRegExp(mealLabel)} today`, "i"),
+    });
+    await expect(dialog).toBeVisible();
+
+    const buttonName =
+      action === "add_to_existing"
+        ? new RegExp(`Add to existing ${escapeRegExp(mealLabel)}`, "i")
+        : /Log as separate meal/i;
+
+    await dialog.getByRole("button", { name: buttonName }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  async confirmReplaceConflictModal(
+    expectedSnippets: ReadonlyArray<string> = [],
+  ): Promise<void> {
+    const dialog = this.page.getByRole("dialog", {
+      name: /Replace existing values for today\?/i,
+    });
+    await expect(dialog).toBeVisible();
+    for (const snippet of expectedSnippets) {
+      await expect(dialog).toContainText(snippet);
+    }
+    await dialog
+      .getByRole("button", { name: "Replace existing values" })
+      .click();
+    await expect(dialog).toBeHidden();
+  }
+
+  async deleteFirstCheckIn(): Promise<void> {
+    const deleteButtons = this.historySection.getByRole("button", {
+      name: /^Delete /i,
+    });
+    const currentCount = await deleteButtons.count();
+    await deleteButtons.first().click();
+    await expect(deleteButtons).toHaveCount(currentCount - 1);
+  }
+
+  async deleteAllCheckIns(): Promise<void> {
+    const deleteButtons = this.historySection.getByRole("button", {
+      name: /^Delete /i,
+    });
+    while ((await deleteButtons.count()) > 0) {
+      await this.deleteFirstCheckIn();
+    }
+  }
+
+  async expectEmptyHistory(): Promise<void> {
+    await expect(
+      this.historySection.getByText(/No check-ins logged yet\./i),
+    ).toBeVisible();
+  }
+}

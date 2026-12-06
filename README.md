@@ -90,3 +90,10 @@ Requires Node.js 20+ and `npm`.
    npm run typecheck
    ```
 
+5. Run the Playwright end-to-end user journey (requires PostgreSQL, the FastAPI backend on port `8000`, and the Next.js frontend on port `3000` to be running):
+
+   ```bash
+   npx playwright install chromium
+   npm run test:e2e
+   ```
+

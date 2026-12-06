@@ -85,10 +85,11 @@ export function findTodayMeals(
 export function findDuplicateMealTypeMatch(
   todayMeals: LoggedMeal[],
   drafts: MealDraft[],
+  ignoredDraftIds: ReadonlySet<string> = new Set(),
 ): DuplicateMealMatch | null {
   for (const draft of drafts) {
     const trimmedFood = draft.food.trim();
-    if (!trimmedFood || draft.updateExisting) {
+    if (!trimmedFood || draft.updateExisting || ignoredDraftIds.has(draft.id)) {
       continue;
     }
     if (!SINGLE_PER_DAY_MEAL_TYPES.has(draft.type)) {
