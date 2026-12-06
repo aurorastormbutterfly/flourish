@@ -174,11 +174,13 @@ export function CheckInHistory({
           {items.map((checkin) => {
             const statusLabel = formatStatusLabel(checkin);
             const badgeClass =
-              checkin.episode_status === "crystal_clear"
-                ? styles.badgeClear
-                : checkin.episode_status === "headache"
-                  ? styles.badgeHeadache
-                  : styles.badgeMigraine;
+              checkin.episode_status === null
+                ? styles.badgeNeutral
+                : checkin.episode_status === "crystal_clear"
+                  ? styles.badgeClear
+                  : checkin.episode_status === "headache"
+                    ? styles.badgeHeadache
+                    : styles.badgeMigraine;
             const metrics = buildMetricsList(checkin);
             const symptoms = buildSymptomSummary(checkin);
             const medications = checkin.episode_details.medications ?? [];

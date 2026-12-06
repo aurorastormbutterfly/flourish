@@ -66,10 +66,16 @@ export function DashboardShell() {
     if (!accessToken) {
       return;
     }
-    const created = await createCheckIn(accessToken, payload);
-    setCheckIns((previous) => [created, ...previous]);
-    if (created.cycle_day !== null) {
-      setSuggestedCycleDay(created.cycle_day);
+    const saved = await createCheckIn(accessToken, payload);
+    setCheckIns((previous) => {
+      const exists = previous.some((item) => item.id === saved.id);
+      if (exists) {
+        return previous.map((item) => (item.id === saved.id ? saved : item));
+      }
+      return [saved, ...previous];
+    });
+    if (saved.cycle_day !== null) {
+      setSuggestedCycleDay(saved.cycle_day);
     }
   }
 

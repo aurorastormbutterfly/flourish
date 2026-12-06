@@ -66,6 +66,11 @@
   color: tokens.$colour-status-ok;
 }
 
+.badgeNeutral {
+  background-color: tokens.$colour-accent-soft;
+  color: tokens.$colour-accent;
+}
+
 .badgeHeadache {
   background-color: tokens.$colour-status-warn-bg;
   color: tokens.$colour-status-warn;

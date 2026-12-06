@@ -37,8 +37,40 @@
 
 .choiceGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: tokens.$space-2;
+}
+
+.choiceButton {
+  @include mixins.focus-ring;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-md;
+  background-color: tokens.$colour-bg;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+
+  &:hover {
+    border-color: tokens.$colour-accent;
+  }
+}
+
+.choiceButtonActive {
+  border-color: tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+
+  &:hover {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
+  }
 }
 
 .choiceLabel {
@@ -124,6 +156,10 @@
   display: flex;
   flex-direction: column;
   gap: tokens.$space-2;
+}
+
+.checkboxField {
+  justify-content: flex-end;
 }
 
 .fullWidth {
@@ -266,6 +302,32 @@
   border: 1.5px solid tokens.$colour-status-error;
   background-color: tokens.$colour-status-error-bg;
   color: tokens.$colour-status-error;
+}
+
+.conflictPanel {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+  padding: tokens.$space-4;
+  border: 1.5px solid tokens.$colour-status-warn;
+  border-radius: tokens.$radius-md;
+  background-color: tokens.$colour-status-warn-bg;
+  color: tokens.$colour-status-warn;
+}
+
+.conflictList {
+  margin: 0;
+  padding-left: tokens.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-1;
+  font-size: 0.9375rem;
+}
+
+.conflictActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$space-2;
 }
 
 .submitButton {

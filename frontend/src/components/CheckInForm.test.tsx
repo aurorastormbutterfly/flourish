@@ -1,16 +1,55 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { CheckInConflictError } from "@/lib/checkins";
 import { CheckInForm } from "./CheckInForm";
 
 describe("CheckInForm", () => {
-  it("submits a crystal clear check-in with sleep, bedtime, exercise, meals, context, and cycle day", async () => {
+  it("blocks empty submissions when no data points are entered", async () => {
+    const onSubmit = vi.fn();
+
+    render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /enter at least one detail/i,
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("allows logging a single daily metric without selecting a head status", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
+      target: { value: "7.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          episode_status: null,
+          pain_severity: null,
+          sleep_hours: 7.5,
+          on_conflict: "ask",
+          meals_mode: "append",
+        }),
+      );
+    });
+  });
+
+  it("submits a crystal clear check-in with sleep, bedtime, exercise, meals mode, context, and cycle day", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
     render(<CheckInForm suggestedCycleDay={14} onSubmitCheckIn={onSubmit} />);
 
     expect(screen.getByText("Daily log")).toBeInTheDocument();
     expect(screen.getByLabelText("Cycle day")).toHaveValue(14);
+
+    fireEvent.click(screen.getByRole("button", { name: /^crystal clear$/i }));
 
     fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
       target: { value: "6.5" },
@@ -52,6 +91,9 @@ describe("CheckInForm", () => {
     fireEvent.change(screen.getByLabelText(/food eaten/i), {
       target: { value: "Porridge and berries" },
     });
+    fireEvent.change(screen.getByLabelText(/when saving meals today/i), {
+      target: { value: "replace" },
+    });
 
     fireEvent.change(screen.getByLabelText(/day type/i), {
       target: { value: "work_day" },
@@ -89,9 +131,56 @@ describe("CheckInForm", () => {
           day_type: "work_day",
           stress_level: "high",
         },
+        on_conflict: "ask",
+        meals_mode: "replace",
       });
     });
 
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /check-in saved/i,
+    );
+  });
+
+  it("shows a conflict confirmation panel on 409 and retries with on_conflict replace", async () => {
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new CheckInConflictError("Conflicting values found", [
+          {
+            field: "sleep_hours",
+            label: "Sleep (hours)",
+            existing_value: 7,
+            incoming_value: 6.5,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(undefined);
+
+    render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
+      target: { value: "6.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    const conflictAlert = await screen.findByRole("alert");
+    expect(conflictAlert).toHaveTextContent(/sleep \(hours\)/i);
+    expect(conflictAlert).toHaveTextContent(/currently 7/i);
+    expect(conflictAlert).toHaveTextContent(/6\.5/i);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /replace existing values/i }),
+    );
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          sleep_hours: 6.5,
+          on_conflict: "replace",
+        }),
+      );
+    });
     expect(await screen.findByRole("status")).toHaveTextContent(
       /check-in saved/i,
     );
@@ -114,7 +203,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
-    fireEvent.click(screen.getByLabelText(/^migraine$/i));
+    fireEvent.click(screen.getByRole("button", { name: /^migraine$/i }));
 
     fireEvent.change(screen.getByLabelText(/pain severity/i), {
       target: { value: "8" },
@@ -176,6 +265,8 @@ describe("CheckInForm", () => {
           other_symptoms: { light_sensitivity: "high" },
         },
         custom_fields: {},
+        on_conflict: "ask",
+        meals_mode: "append",
       });
     });
   });
@@ -185,7 +276,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
-    fireEvent.click(screen.getByLabelText(/^headache$/i));
+    fireEvent.click(screen.getByRole("button", { name: /^headache$/i }));
     fireEvent.click(screen.getByLabelText(/^severe$/i));
     fireEvent.click(screen.getByLabelText(/medication taken/i));
 

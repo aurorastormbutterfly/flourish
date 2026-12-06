@@ -3,13 +3,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ApiError } from "@/lib/api";
-import type {
-  CheckInCreatePayload,
-  EpisodeDetails,
-  EpisodeStatus,
-  HeadacheIntensity,
-  MedicationCategory,
-  MedicationEntry,
+import {
+  CheckInConflictError,
+  formatConflictValue,
+  type CheckInCreatePayload,
+  type EpisodeDetails,
+  type EpisodeStatus,
+  type FieldConflict,
+  type HeadacheIntensity,
+  type MealsMergeMode,
+  type MedicationCategory,
+  type MedicationEntry,
 } from "@/lib/checkins";
 import styles from "./CheckInForm.module.scss";
 
@@ -46,6 +50,12 @@ interface CheckInFormProps {
 }
 
 const DEFAULT_PAIN_SEVERITY = 5;
+
+const HEAD_STATUS_OPTIONS: Array<{ value: EpisodeStatus; label: string }> = [
+  { value: "crystal_clear", label: "Crystal clear" },
+  { value: "headache", label: "Headache" },
+  { value: "migraine", label: "Migraine" },
+];
 
 function createDraftId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
@@ -135,8 +145,9 @@ export function CheckInForm({
   suggestedCycleDay,
   onSubmitCheckIn,
 }: CheckInFormProps) {
-  const [episodeStatus, setEpisodeStatus] =
-    useState<EpisodeStatus>("crystal_clear");
+  const [episodeStatus, setEpisodeStatus] = useState<EpisodeStatus | null>(
+    null,
+  );
   const [headacheIntensity, setHeadacheIntensity] =
     useState<HeadacheIntensity>("medium");
   const [painSeverity, setPainSeverity] = useState<number>(
@@ -169,6 +180,7 @@ export function CheckInForm({
     useState<ExerciseIntensity>("");
 
   const [meals, setMeals] = useState<MealDraft[]>([]);
+  const [mealsMode, setMealsMode] = useState<MealsMergeMode>("append");
 
   const [dayType, setDayType] = useState<DayType>("");
   const [stressLevel, setStressLevel] = useState<StressLevel>("");
@@ -179,6 +191,9 @@ export function CheckInForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [pendingConflicts, setPendingConflicts] = useState<FieldConflict[]>([]);
+  const [pendingPayload, setPendingPayload] =
+    useState<CheckInCreatePayload | null>(null);
 
   useEffect(() => {
     if (suggestedCycleDay !== null) {
@@ -188,13 +203,16 @@ export function CheckInForm({
     }
   }, [suggestedCycleDay]);
 
-  function handleStatusChange(nextStatus: EpisodeStatus) {
-    setEpisodeStatus(nextStatus);
-    if (nextStatus === "headache") {
-      setMedications((currentList) =>
-        currentList.map((entry) => ({ ...entry, category: "painkiller" })),
-      );
-    }
+  function handleToggleStatus(targetStatus: EpisodeStatus) {
+    setEpisodeStatus((currentStatus) => {
+      const nextStatus = currentStatus === targetStatus ? null : targetStatus;
+      if (nextStatus === "headache") {
+        setMedications((currentList) =>
+          currentList.map((entry) => ({ ...entry, category: "painkiller" })),
+        );
+      }
+      return nextStatus;
+    });
   }
 
   function updateMedication(
@@ -225,7 +243,7 @@ export function CheckInForm({
   }
 
   function buildEpisodeDetails(): EpisodeDetails {
-    if (episodeStatus === "crystal_clear") {
+    if (episodeStatus === null || episodeStatus === "crystal_clear") {
       return {};
     }
 
@@ -321,7 +339,7 @@ export function CheckInForm({
   }
 
   function resetFormFields() {
-    setEpisodeStatus("crystal_clear");
+    setEpisodeStatus(null);
     setHeadacheIntensity("medium");
     setPainSeverity(DEFAULT_PAIN_SEVERITY);
     setWithAura(false);
@@ -344,14 +362,39 @@ export function CheckInForm({
     setAnaerobicMins("");
     setExerciseIntensity("");
     setMeals([]);
+    setMealsMode("append");
     setDayType("");
     setStressLevel("");
+  }
+
+  async function submitPayload(payload: CheckInCreatePayload) {
+    setIsSubmitting(true);
+    try {
+      await onSubmitCheckIn(payload);
+      setPendingConflicts([]);
+      setPendingPayload(null);
+      resetFormFields();
+      setSuccessMessage("Check-in saved.");
+    } catch (error) {
+      if (error instanceof CheckInConflictError) {
+        setPendingConflicts(error.conflicts);
+        setPendingPayload(payload);
+      } else if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Unable to save your check-in. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
+    setPendingConflicts([]);
+    setPendingPayload(null);
 
     const parsedCycleDay = parseOptionalNumber(cycleDay);
     if (
@@ -364,29 +407,45 @@ export function CheckInForm({
       return;
     }
 
+    const parsedSleep = parseOptionalNumber(sleepHours);
+    const customFields = buildCustomFields();
+
+    const hasAnyData =
+      episodeStatus !== null ||
+      parsedSleep !== null ||
+      parsedCycleDay !== null ||
+      Object.keys(customFields).length > 0;
+
+    if (!hasAnyData) {
+      setErrorMessage("Enter at least one detail before saving your check-in.");
+      return;
+    }
+
     const payload: CheckInCreatePayload = {
       episode_status: episodeStatus,
       pain_severity: episodeStatus === "migraine" ? painSeverity : null,
-      sleep_hours: parseOptionalNumber(sleepHours),
+      sleep_hours: parsedSleep,
       cycle_day: parsedCycleDay,
       episode_details: buildEpisodeDetails(),
-      custom_fields: buildCustomFields(),
+      custom_fields: customFields,
+      on_conflict: "ask",
+      meals_mode: mealsMode,
     };
 
-    setIsSubmitting(true);
-    try {
-      await onSubmitCheckIn(payload);
-      resetFormFields();
-      setSuccessMessage("Check-in saved.");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Unable to save your check-in. Please try again.");
-      }
-    } finally {
-      setIsSubmitting(false);
+    await submitPayload(payload);
+  }
+
+  async function handleConfirmReplace() {
+    if (pendingPayload === null) {
+      return;
     }
+    setErrorMessage(null);
+    await submitPayload({ ...pendingPayload, on_conflict: "replace" });
+  }
+
+  function handleCancelReplace() {
+    setPendingConflicts([]);
+    setPendingPayload(null);
   }
 
   const isMigraine = episodeStatus === "migraine";
@@ -407,6 +466,42 @@ export function CheckInForm({
         </div>
       )}
 
+      {pendingConflicts.length > 0 && (
+        <div className={styles.conflictPanel} role="alert">
+          <p>
+            <strong>Today already has values for these fields.</strong> Replace
+            them with your new entries?
+          </p>
+          <ul className={styles.conflictList}>
+            {pendingConflicts.map((conflict) => (
+              <li key={conflict.field}>
+                <strong>{conflict.label}:</strong> currently{" "}
+                {formatConflictValue(conflict.existing_value)}, new value{" "}
+                {formatConflictValue(conflict.incoming_value)}
+              </li>
+            ))}
+          </ul>
+          <div className={styles.conflictActions}>
+            <button
+              type="button"
+              className={styles.submitButton}
+              disabled={isSubmitting}
+              onClick={() => void handleConfirmReplace()}
+            >
+              Replace existing values
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={isSubmitting}
+              onClick={handleCancelReplace}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {successMessage !== null && (
         <div
           className={`${styles.statusAlert} ${styles.statusSuccess}`}
@@ -420,39 +515,20 @@ export function CheckInForm({
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>How is your head today?</legend>
           <div className={styles.choiceGrid}>
-            <label className={styles.choiceLabel}>
-              <input
-                type="radio"
-                name="episodeStatus"
-                value="crystal_clear"
-                checked={episodeStatus === "crystal_clear"}
-                onChange={() => handleStatusChange("crystal_clear")}
-                className={styles.hiddenRadio}
-              />
-              <span>Crystal clear</span>
-            </label>
-            <label className={styles.choiceLabel}>
-              <input
-                type="radio"
-                name="episodeStatus"
-                value="headache"
-                checked={isHeadache}
-                onChange={() => handleStatusChange("headache")}
-                className={styles.hiddenRadio}
-              />
-              <span>Headache</span>
-            </label>
-            <label className={styles.choiceLabel}>
-              <input
-                type="radio"
-                name="episodeStatus"
-                value="migraine"
-                checked={isMigraine}
-                onChange={() => handleStatusChange("migraine")}
-                className={styles.hiddenRadio}
-              />
-              <span>Migraine</span>
-            </label>
+            {HEAD_STATUS_OPTIONS.map((option) => {
+              const isSelected = episodeStatus === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`${styles.choiceButton} ${isSelected ? styles.choiceButtonActive : ""}`}
+                  onClick={() => handleToggleStatus(option.value)}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
           </div>
         </fieldset>
 
@@ -883,7 +959,7 @@ export function CheckInForm({
                 </select>
               </div>
 
-              <div className={styles.field}>
+              <div className={`${styles.field} ${styles.checkboxField}`}>
                 <label className={styles.checkboxLabel}>
                   <input
                     type="checkbox"
@@ -933,7 +1009,7 @@ export function CheckInForm({
                 />
               </div>
 
-              <div className={styles.field}>
+              <div className={`${styles.field} ${styles.checkboxField}`}>
                 <label className={styles.checkboxLabel}>
                   <input
                     type="checkbox"
@@ -1092,6 +1168,25 @@ export function CheckInForm({
                   </button>
                 </div>
               ))}
+
+              {meals.length > 0 && (
+                <div className={styles.field}>
+                  <label htmlFor="meals-mode-select" className={styles.label}>
+                    When saving meals today
+                  </label>
+                  <select
+                    id="meals-mode-select"
+                    className={styles.select}
+                    value={mealsMode}
+                    onChange={(event) =>
+                      setMealsMode(event.target.value as MealsMergeMode)
+                    }
+                  >
+                    <option value="append">Add to today&apos;s meals</option>
+                    <option value="replace">Replace today&apos;s meals</option>
+                  </select>
+                </div>
+              )}
 
               <button
                 type="button"
