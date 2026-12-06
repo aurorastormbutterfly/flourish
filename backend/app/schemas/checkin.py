@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 EpisodeStatus = Literal["crystal_clear", "headache", "migraine"]
 HeadacheIntensity = Literal["light", "medium", "severe"]
 MedicationCategory = Literal["painkiller", "triptan"]
+ConflictPolicy = Literal["ask", "replace"]
+MealsMergeMode = Literal["append", "replace"]
 
 MAX_CYCLE_DAY = 40
 MAX_DURATION_HOURS = 168
@@ -61,16 +63,39 @@ class MigraineDetails(BaseModel):
 
 class CheckInCreate(BaseModel):
     recorded_at: datetime | None = None
-    episode_status: EpisodeStatus = "crystal_clear"
+    episode_status: EpisodeStatus | None = None
     pain_severity: int | None = Field(default=None, ge=1, le=10)
     sleep_hours: float | None = Field(default=None, ge=0, le=24)
     cycle_day: int | None = Field(default=None, ge=1, le=MAX_CYCLE_DAY)
     episode_details: dict[str, Any] = Field(default_factory=dict)
     custom_fields: dict[str, Any] = Field(default_factory=dict)
     raw_text: str | None = Field(default=None, max_length=5000)
+    on_conflict: ConflictPolicy = "ask"
+    meals_mode: MealsMergeMode = "append"
 
     @model_validator(mode="after")
-    def validate_episode_shape(self) -> "CheckInCreate":
+    def validate_episode_and_presence(self) -> "CheckInCreate":
+        has_raw_text = bool(self.raw_text and self.raw_text.strip())
+        has_any_data = any(
+            [
+                self.episode_status is not None,
+                self.sleep_hours is not None,
+                self.cycle_day is not None,
+                bool(self.custom_fields),
+                has_raw_text,
+            ]
+        )
+        if not has_any_data:
+            raise ValueError("Provide at least one data point to save a check-in")
+
+        if self.episode_status is None:
+            if self.pain_severity is not None:
+                raise ValueError(
+                    "pain_severity requires episode_status to be set to migraine"
+                )
+            self.episode_details = {}
+            return self
+
         if self.episode_status == "crystal_clear":
             if self.pain_severity is not None:
                 raise ValueError(
@@ -93,12 +118,19 @@ class CheckInCreate(BaseModel):
         return self
 
 
+class FieldConflict(BaseModel):
+    field: str
+    label: str
+    existing_value: Any
+    incoming_value: Any
+
+
 class CheckInResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     recorded_at: datetime
-    episode_status: EpisodeStatus
+    episode_status: EpisodeStatus | None
     pain_severity: int | None
     sleep_hours: float | None
     cycle_day: int | None

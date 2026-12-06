@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
@@ -12,10 +13,11 @@ from app.schemas.checkin import (
     CheckInResponse,
 )
 from app.services.checkin_service import (
-    create_checkin,
+    CheckInConflictError,
     delete_checkin,
     get_suggested_cycle_day,
     list_checkins,
+    save_checkin,
 )
 
 router = APIRouter(prefix="/api/v1/checkins", tags=["checkins"])
@@ -28,10 +30,26 @@ router = APIRouter(prefix="/api/v1/checkins", tags=["checkins"])
 )
 def log_checkin(
     payload: CheckInCreate,
+    response: Response,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> CheckInResponse:
-    checkin = create_checkin(db, current_user.id, payload)
+) -> CheckInResponse | JSONResponse:
+    try:
+        checkin, was_created = save_checkin(db, current_user.id, payload)
+    except CheckInConflictError as error:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "detail": "Some fields already have values for this day. Confirm whether to replace them.",
+                "conflicts": [
+                    conflict.model_dump() for conflict in error.conflicts
+                ],
+            },
+        )
+
+    response.status_code = (
+        status.HTTP_201_CREATED if was_created else status.HTTP_200_OK
+    )
     return CheckInResponse.model_validate(checkin)
 
 

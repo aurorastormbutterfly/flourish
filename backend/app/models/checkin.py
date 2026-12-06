@@ -63,7 +63,7 @@ class CheckIn(Base):
         default=_utc_now,
         server_default=func.now(),
     )
-    episode_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    episode_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pain_severity: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     sleep_hours: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
     cycle_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
