@@ -2,7 +2,9 @@
 
 Flourish is a planned API-first chronic condition tracking platform, starting with migraines. The goal is to combine low-friction check-ins, free-text notes, and multi-window pattern analysis to spot compounding flare-up triggers early and suggest practical prevention tactics.
 
-## Local Database
+## Running Locally
+
+### 1. Local Database (PostgreSQL)
 
 PostgreSQL runs locally through Docker Compose.
 
@@ -28,4 +30,29 @@ PostgreSQL runs locally through Docker Compose.
 
    ```bash
    docker compose down
+   ```
+
+### 2. Backend (FastAPI)
+
+Requires Python 3.12+ and `uv`.
+
+1. Install backend dependencies:
+
+   ```bash
+   cd backend
+   uv sync
+   ```
+
+2. Start the development server:
+
+   ```bash
+   uv run uvicorn app.main:app --reload
+   ```
+
+3. Verify the health endpoint at `http://localhost:8000/health` (interactive API docs are available at `http://localhost:8000/docs`).
+
+4. Run the backend test suite:
+
+   ```bash
+   uv run pytest
    ```
