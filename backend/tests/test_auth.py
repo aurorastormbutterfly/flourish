@@ -32,9 +32,9 @@ def test_register_creates_user_returns_token_and_sets_httponly_cookie(
     response = client.post(
         "/api/v1/auth/register",
         json={
-            "email": "  Alex@Example.com ",
-            "password": "strong-password-123",
-            "full_name": "Alex Rivera",
+            "email": "  Test-User@Example.com ",
+            "password": "test-password-123",
+            "full_name": "Test User",
         },
     )
 
@@ -42,8 +42,8 @@ def test_register_creates_user_returns_token_and_sets_httponly_cookie(
     body = response.json()
     assert body["token_type"] == "bearer"
     assert isinstance(body["access_token"], str)
-    assert body["user"]["email"] == "alex@example.com"
-    assert body["user"]["full_name"] == "Alex Rivera"
+    assert body["user"]["email"] == "test-user@example.com"
+    assert body["user"]["full_name"] == "Test User"
     assert "hashed_password" not in body["user"]
     assert "password" not in body["user"]
 
@@ -57,13 +57,21 @@ def test_register_creates_user_returns_token_and_sets_httponly_cookie(
 def test_register_rejects_duplicate_email_case_insensitively(
     client: TestClient,
 ) -> None:
-    payload = {"email": "alex@example.com", "password": "strong-password-123"}
-    first_response = client.post("/api/v1/auth/register", json=payload)
+    first_response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "duplicate-user@example.com",
+            "password": "test-password-123",
+        },
+    )
     assert first_response.status_code == 201
 
     duplicate_response = client.post(
         "/api/v1/auth/register",
-        json={"email": "ALEX@example.com", "password": "another-password-456"},
+        json={
+            "email": "DUPLICATE-USER@example.com",
+            "password": "different-password-456",
+        },
     )
     assert duplicate_response.status_code == 409
 
@@ -73,7 +81,7 @@ def test_register_rejects_password_shorter_than_eight_characters(
 ) -> None:
     response = client.post(
         "/api/v1/auth/register",
-        json={"email": "short@example.com", "password": "short"},
+        json={"email": "test-user@example.com", "password": "short"},
     )
     assert response.status_code == 422
 
@@ -81,19 +89,25 @@ def test_register_rejects_password_shorter_than_eight_characters(
 def test_login_succeeds_with_valid_credentials(client: TestClient) -> None:
     client.post(
         "/api/v1/auth/register",
-        json={"email": "sam@example.com", "password": "correct-password-99"},
+        json={
+            "email": "test-user@example.com",
+            "password": "valid-password-123",
+        },
     )
     client.cookies.clear()
 
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "SAM@example.com", "password": "correct-password-99"},
+        json={
+            "email": "TEST-USER@example.com",
+            "password": "valid-password-123",
+        },
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["token_type"] == "bearer"
-    assert body["user"]["email"] == "sam@example.com"
+    assert body["user"]["email"] == "test-user@example.com"
     assert REFRESH_COOKIE_NAME in client.cookies
 
 
@@ -102,16 +116,25 @@ def test_login_rejects_wrong_password_and_unknown_email_identically(
 ) -> None:
     client.post(
         "/api/v1/auth/register",
-        json={"email": "sam@example.com", "password": "correct-password-99"},
+        json={
+            "email": "registered-user@example.com",
+            "password": "correct-password-123",
+        },
     )
 
     wrong_password = client.post(
         "/api/v1/auth/login",
-        json={"email": "sam@example.com", "password": "wrong-password-00"},
+        json={
+            "email": "registered-user@example.com",
+            "password": "wrong-password-123",
+        },
     )
     unknown_email = client.post(
         "/api/v1/auth/login",
-        json={"email": "nobody@example.com", "password": "wrong-password-00"},
+        json={
+            "email": "unregistered-user@example.com",
+            "password": "wrong-password-123",
+        },
     )
 
     assert wrong_password.status_code == 401
@@ -123,25 +146,30 @@ def test_login_rejects_oauth_only_account_without_password(
     client: TestClient,
 ) -> None:
     with client.app.state.session_factory() as session:
-        session.add(User(email="googleuser@example.com", hashed_password=None))
+        session.add(User(email="oauth-user@example.com", hashed_password=None))
         session.commit()
 
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "googleuser@example.com", "password": "any-password-123"},
+        json={
+            "email": "oauth-user@example.com",
+            "password": "test-password-123",
+        },
     )
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Invalid email or password"
 
 
-def test_me_returns_authenticated_user_profile(client: TestClient) -> None:
+def test_auth_me_endpoint_returns_authenticated_user_profile(
+    client: TestClient,
+) -> None:
     register_response = client.post(
         "/api/v1/auth/register",
         json={
-            "email": "jordan@example.com",
-            "password": "secure-password-42",
-            "full_name": "Jordan Lee",
+            "email": "test-user@example.com",
+            "password": "test-password-123",
+            "full_name": "Test User",
         },
     )
     access_token = register_response.json()["access_token"]
@@ -152,11 +180,11 @@ def test_me_returns_authenticated_user_profile(client: TestClient) -> None:
     )
 
     assert me_response.status_code == 200
-    assert me_response.json()["email"] == "jordan@example.com"
-    assert me_response.json()["full_name"] == "Jordan Lee"
+    assert me_response.json()["email"] == "test-user@example.com"
+    assert me_response.json()["full_name"] == "Test User"
 
 
-def test_me_rejects_missing_and_invalid_tokens(
+def test_auth_me_endpoint_rejects_missing_and_invalid_tokens(
     client: TestClient,
     test_settings: Settings,
 ) -> None:
@@ -174,7 +202,7 @@ def test_me_rejects_missing_and_invalid_tokens(
             "type": "access",
             "exp": datetime.now(UTC) + timedelta(minutes=15),
         },
-        "a-completely-different-secret-key-that-is-32-bytes-long",
+        "wrong-secret-key-at-least-thirty-two-bytes-long-0000",
         algorithm=test_settings.jwt_algorithm,
     )
     assert (
@@ -186,13 +214,16 @@ def test_me_rejects_missing_and_invalid_tokens(
     )
 
 
-def test_me_rejects_expired_access_token(
+def test_auth_me_endpoint_rejects_expired_access_token(
     client: TestClient,
     test_settings: Settings,
 ) -> None:
     register_response = client.post(
         "/api/v1/auth/register",
-        json={"email": "expired@example.com", "password": "secure-password-42"},
+        json={
+            "email": "test-user@example.com",
+            "password": "test-password-123",
+        },
     )
     user_id = register_response.json()["user"]["id"]
 
@@ -213,13 +244,16 @@ def test_me_rejects_expired_access_token(
     assert response.status_code == 401
 
 
-def test_me_rejects_refresh_token_sent_as_bearer_token(
+def test_auth_me_endpoint_rejects_refresh_token_sent_as_bearer_token(
     client: TestClient,
     test_settings: Settings,
 ) -> None:
     register_response = client.post(
         "/api/v1/auth/register",
-        json={"email": "mismatch@example.com", "password": "secure-password-42"},
+        json={
+            "email": "test-user@example.com",
+            "password": "test-password-123",
+        },
     )
     user_id = register_response.json()["user"]["id"]
     refresh_token = create_refresh_token(user_id, test_settings)
@@ -234,7 +268,10 @@ def test_me_rejects_refresh_token_sent_as_bearer_token(
 def test_refresh_issues_fresh_access_token_from_cookie(client: TestClient) -> None:
     client.post(
         "/api/v1/auth/register",
-        json={"email": "refresh@example.com", "password": "secure-password-42"},
+        json={
+            "email": "test-user@example.com",
+            "password": "test-password-123",
+        },
     )
 
     refresh_response = client.post("/api/v1/auth/refresh")
@@ -246,7 +283,7 @@ def test_refresh_issues_fresh_access_token_from_cookie(client: TestClient) -> No
         headers={"Authorization": f"Bearer {new_access_token}"},
     )
     assert me_response.status_code == 200
-    assert me_response.json()["email"] == "refresh@example.com"
+    assert me_response.json()["email"] == "test-user@example.com"
 
 
 def test_refresh_rejects_missing_or_corrupt_cookie(client: TestClient) -> None:
@@ -259,7 +296,10 @@ def test_refresh_rejects_missing_or_corrupt_cookie(client: TestClient) -> None:
 def test_logout_clears_refresh_cookie(client: TestClient) -> None:
     client.post(
         "/api/v1/auth/register",
-        json={"email": "logout@example.com", "password": "secure-password-42"},
+        json={
+            "email": "test-user@example.com",
+            "password": "test-password-123",
+        },
     )
 
     logout_response = client.post("/api/v1/auth/logout")

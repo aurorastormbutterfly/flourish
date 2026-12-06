@@ -29,17 +29,17 @@ def test_user_model_persists_with_uuid_and_timestamps(tmp_path: Path) -> None:
 
     with session_factory() as session:
         user = User(
-            email="alex@example.com",
-            hashed_password="hashed-secret-value",
-            full_name="Alex Rivera",
+            email="test-user@example.com",
+            hashed_password="hashed-password-123",
+            full_name="Test User",
         )
         session.add(user)
         session.commit()
         session.refresh(user)
 
         assert isinstance(user.id, UUID)
-        assert user.email == "alex@example.com"
-        assert user.full_name == "Alex Rivera"
+        assert user.email == "test-user@example.com"
+        assert user.full_name == "Test User"
         assert user.created_at is not None
         assert user.updated_at is not None
 
@@ -54,9 +54,9 @@ def test_user_model_allows_null_password_for_oauth_accounts(tmp_path: Path) -> N
 
     with session_factory() as session:
         oauth_user = User(
-            email="sam@example.com",
+            email="oauth-user@example.com",
             hashed_password=None,
-            full_name="Sam Patel",
+            full_name="OAuth Test User",
         )
         session.add(oauth_user)
         session.commit()
@@ -74,10 +74,14 @@ def test_user_model_rejects_duplicate_emails(tmp_path: Path) -> None:
     session_factory = create_session_factory(engine)
 
     with session_factory() as session:
-        session.add(User(email="duplicate@example.com", hashed_password="hash-one"))
+        session.add(
+            User(email="duplicate-user@example.com", hashed_password="hash-one")
+        )
         session.commit()
 
-        session.add(User(email="duplicate@example.com", hashed_password="hash-two"))
+        session.add(
+            User(email="duplicate-user@example.com", hashed_password="hash-two")
+        )
         with pytest.raises(IntegrityError):
             session.commit()
         session.rollback()
