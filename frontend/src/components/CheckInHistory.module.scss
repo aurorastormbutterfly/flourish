@@ -1,0 +1,121 @@
+@use "../styles/tokens" as tokens;
+@use "../styles/mixins" as mixins;
+
+.section {
+  @include mixins.card;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-4;
+}
+
+.heading {
+  font-size: 1.25rem;
+  color: tokens.$colour-text;
+}
+
+.empty {
+  color: tokens.$colour-text-muted;
+  font-size: 0.9375rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-4;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+  padding: tokens.$space-4;
+  border: 1px solid tokens.$colour-border;
+  border-radius: tokens.$radius-md;
+  background-color: tokens.$colour-bg;
+}
+
+.itemHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: tokens.$space-2;
+}
+
+.badgeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$space-2;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: tokens.$space-1 tokens.$space-3;
+  border-radius: tokens.$radius-pill;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.badgeClear {
+  background-color: tokens.$colour-status-ok-bg;
+  color: tokens.$colour-status-ok;
+}
+
+.badgeHeadache {
+  background-color: tokens.$colour-status-warn-bg;
+  color: tokens.$colour-status-warn;
+}
+
+.badgeMigraine {
+  background-color: tokens.$colour-status-error-bg;
+  color: tokens.$colour-status-error;
+}
+
+.timestamp {
+  font-size: 0.875rem;
+  color: tokens.$colour-text-muted;
+}
+
+.deleteButton {
+  @include mixins.focus-ring;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-1 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: tokens.$colour-status-error;
+    color: tokens.$colour-status-error;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.metaList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$space-2 tokens.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  color: tokens.$colour-text;
+}
+
+.detailText {
+  font-size: 0.9375rem;
+  color: tokens.$colour-text-muted;
+}

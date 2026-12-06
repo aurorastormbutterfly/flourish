@@ -1,21 +1,85 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { CheckInForm } from "@/components/CheckInForm";
+import { CheckInHistory } from "@/components/CheckInHistory";
 import { useAuth } from "@/context/AuthContext";
+import {
+  createCheckIn,
+  deleteCheckIn,
+  fetchCheckIns,
+  type CheckInCreatePayload,
+  type CheckInRecord,
+} from "@/lib/checkins";
 import styles from "./DashboardShell.module.scss";
 
 export function DashboardShell() {
   const router = useRouter();
-  const { status, user, logout } = useAuth();
+  const { status, user, accessToken, logout } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
+  const [suggestedCycleDay, setSuggestedCycleDay] = useState<number | null>(
+    null,
+  );
+  const [isLoadingCheckIns, setIsLoadingCheckIns] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login");
     }
   }, [router, status]);
+
+  const loadCheckIns = useCallback(
+    async (token: string, signal?: AbortSignal) => {
+      setIsLoadingCheckIns(true);
+      setLoadError(null);
+      try {
+        const data = await fetchCheckIns(token, signal);
+        setCheckIns(data.items);
+        setSuggestedCycleDay(data.suggested_cycle_day);
+      } catch {
+        if (!signal?.aborted) {
+          setLoadError("Unable to load your check-in history right now.");
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setIsLoadingCheckIns(false);
+        }
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (status !== "authenticated" || !accessToken) {
+      return;
+    }
+    const controller = new AbortController();
+    void loadCheckIns(accessToken, controller.signal);
+    return () => controller.abort();
+  }, [accessToken, loadCheckIns, status]);
+
+  async function handleCreateCheckIn(payload: CheckInCreatePayload) {
+    if (!accessToken) {
+      return;
+    }
+    const created = await createCheckIn(accessToken, payload);
+    setCheckIns((previous) => [created, ...previous]);
+    if (created.cycle_day !== null) {
+      setSuggestedCycleDay(created.cycle_day);
+    }
+  }
+
+  async function handleDeleteCheckIn(checkinId: string) {
+    if (!accessToken) {
+      return;
+    }
+    await deleteCheckIn(accessToken, checkinId);
+    await loadCheckIns(accessToken);
+  }
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -66,15 +130,22 @@ export function DashboardShell() {
         </button>
       </section>
 
-      <section className={styles.card} aria-labelledby="checkins-heading">
-        <h2 id="checkins-heading" className={styles.cardHeading}>
-          Your check-ins
-        </h2>
-        <p className={styles.cardBody}>
-          Your account is protected and ready. Structured migraine check-ins and
-          your history timeline will live here in Epic 2.
-        </p>
-      </section>
+      <CheckInForm
+        suggestedCycleDay={suggestedCycleDay}
+        onSubmitCheckIn={handleCreateCheckIn}
+      />
+
+      {loadError !== null && (
+        <div className={styles.card} role="alert">
+          {loadError}
+        </div>
+      )}
+
+      <CheckInHistory
+        items={checkIns}
+        isLoading={isLoadingCheckIns}
+        onDelete={handleDeleteCheckIn}
+      />
     </main>
   );
 }

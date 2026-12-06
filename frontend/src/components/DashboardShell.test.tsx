@@ -37,7 +37,7 @@ describe("DashboardShell", () => {
     });
   });
 
-  it("restores the session and renders the signed-in dashboard with sign out", async () => {
+  it("restores the session, loads check-ins, and signs out cleanly", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -55,6 +55,42 @@ describe("DashboardShell", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
       )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "00000000-0000-0000-0000-000000000099",
+                recorded_at: "2026-12-06T09:00:00Z",
+                episode_status: "migraine",
+                pain_severity: 7,
+                sleep_hours: 5.5,
+                cycle_day: 25,
+                episode_details: {
+                  with_aura: true,
+                  nausea: true,
+                  vomiting: false,
+                  medication_taken: true,
+                  medications: [
+                    {
+                      category: "triptan",
+                      name: "Sumatriptan",
+                      dose: "50mg",
+                      responsive: true,
+                    },
+                  ],
+                },
+                custom_fields: { water_litres: 1.5 },
+                raw_text: null,
+                source: "manual",
+                created_at: "2026-12-06T09:00:00Z",
+              },
+            ],
+            suggested_cycle_day: 25,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     render(
@@ -66,13 +102,15 @@ describe("DashboardShell", () => {
     expect(
       await screen.findByRole("heading", { name: /welcome, test user/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText("test-user@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("Migraine (7/10)")).toBeInTheDocument();
+    expect(screen.getByText(/with aura/i)).toBeInTheDocument();
+    expect(screen.getByText(/sumatriptan 50mg helped/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith("/login");
     });
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 });
