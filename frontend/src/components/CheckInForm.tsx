@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ApiError } from "@/lib/api";
 import {
   CheckInConflictError,
@@ -15,11 +16,21 @@ import {
   type MedicationCategory,
   type MedicationEntry,
 } from "@/lib/checkins";
+import {
+  buildMergedMealsForSubmission,
+  findDuplicateMealTypeMatch,
+  formatMealOptionLabel,
+  formatMealTypeLabel,
+  type DuplicateMealMatch,
+  type LoggedMeal,
+  type MealDraft,
+  type MealType,
+  type MealUpdateMode,
+} from "@/lib/meals";
 import styles from "./CheckInForm.module.scss";
 
 type SleepQuality = "" | "none" | "poor" | "ok" | "good";
 type ExerciseIntensity = "" | "light" | "moderate" | "intense";
-type MealType = "breakfast" | "brunch" | "lunch" | "dinner" | "snack";
 type DayType = "" | "work_day" | "day_off";
 type StressLevel = "" | "low" | "moderate" | "high";
 
@@ -37,15 +48,9 @@ interface SymptomDraft {
   value: string;
 }
 
-interface MealDraft {
-  id: string;
-  type: MealType;
-  time: string;
-  food: string;
-}
-
 interface CheckInFormProps {
   suggestedCycleDay: number | null;
+  todayMeals?: LoggedMeal[];
   onSubmitCheckIn: (payload: CheckInCreatePayload) => Promise<void>;
 }
 
@@ -87,6 +92,9 @@ function createEmptyMeal(): MealDraft {
     type: "breakfast",
     time: "",
     food: "",
+    updateExisting: false,
+    targetMealIndex: 0,
+    updateMode: "add",
   };
 }
 
@@ -129,20 +137,9 @@ function toOtherSymptomsMap(drafts: SymptomDraft[]): Record<string, string> {
   return symptoms;
 }
 
-function toMealEntries(
-  drafts: MealDraft[],
-): Array<{ type: MealType; time?: string; food: string }> {
-  return drafts
-    .filter((draft) => draft.food.trim().length > 0)
-    .map((draft) => ({
-      type: draft.type,
-      ...(draft.time.trim() ? { time: draft.time.trim() } : {}),
-      food: draft.food.trim(),
-    }));
-}
-
 export function CheckInForm({
   suggestedCycleDay,
+  todayMeals = [],
   onSubmitCheckIn,
 }: CheckInFormProps) {
   const [episodeStatus, setEpisodeStatus] = useState<EpisodeStatus | null>(
@@ -180,7 +177,6 @@ export function CheckInForm({
     useState<ExerciseIntensity>("");
 
   const [meals, setMeals] = useState<MealDraft[]>([]);
-  const [mealsMode, setMealsMode] = useState<MealsMergeMode>("append");
 
   const [dayType, setDayType] = useState<DayType>("");
   const [stressLevel, setStressLevel] = useState<StressLevel>("");
@@ -194,6 +190,8 @@ export function CheckInForm({
   const [pendingConflicts, setPendingConflicts] = useState<FieldConflict[]>([]);
   const [pendingPayload, setPendingPayload] =
     useState<CheckInCreatePayload | null>(null);
+  const [pendingMealMatch, setPendingMealMatch] =
+    useState<DuplicateMealMatch | null>(null);
 
   useEffect(() => {
     if (suggestedCycleDay !== null) {
@@ -286,7 +284,10 @@ export function CheckInForm({
     };
   }
 
-  function buildCustomFields(): Record<string, unknown> {
+  function buildCustomFields(mealDrafts: MealDraft[]): {
+    customFields: Record<string, unknown>;
+    resolvedMealsMode: MealsMergeMode;
+  } {
     const customFields: Record<string, unknown> = {};
 
     if (bedtime.trim()) {
@@ -322,10 +323,10 @@ export function CheckInForm({
       }
     }
 
-    const mealEntries = toMealEntries(meals);
-    if (mealEntries.length > 0) {
-      customFields.meals = mealEntries;
-      customFields.meals_count = mealEntries.length;
+    const mergedMeals = buildMergedMealsForSubmission(todayMeals, mealDrafts);
+    if (mergedMeals.meals.length > 0) {
+      customFields.meals = mergedMeals.meals;
+      customFields.meals_count = mergedMeals.meals.length;
     }
 
     if (dayType) {
@@ -335,7 +336,10 @@ export function CheckInForm({
       customFields.stress_level = stressLevel;
     }
 
-    return customFields;
+    return {
+      customFields,
+      resolvedMealsMode: mergedMeals.mealsMode,
+    };
   }
 
   function resetFormFields() {
@@ -362,7 +366,6 @@ export function CheckInForm({
     setAnaerobicMins("");
     setExerciseIntensity("");
     setMeals([]);
-    setMealsMode("append");
     setDayType("");
     setStressLevel("");
   }
@@ -373,6 +376,7 @@ export function CheckInForm({
       await onSubmitCheckIn(payload);
       setPendingConflicts([]);
       setPendingPayload(null);
+      setPendingMealMatch(null);
       resetFormFields();
       setSuccessMessage("Check-in saved.");
     } catch (error) {
@@ -389,13 +393,7 @@ export function CheckInForm({
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setPendingConflicts([]);
-    setPendingPayload(null);
-
+  function buildPayload(mealDrafts: MealDraft[]): CheckInCreatePayload | null {
     const parsedCycleDay = parseOptionalNumber(cycleDay);
     if (
       parsedCycleDay !== null &&
@@ -404,11 +402,11 @@ export function CheckInForm({
         parsedCycleDay > 40)
     ) {
       setErrorMessage("Cycle day must be a whole number between 1 and 40.");
-      return;
+      return null;
     }
 
     const parsedSleep = parseOptionalNumber(sleepHours);
-    const customFields = buildCustomFields();
+    const { customFields, resolvedMealsMode } = buildCustomFields(mealDrafts);
 
     const hasAnyData =
       episodeStatus !== null ||
@@ -418,10 +416,10 @@ export function CheckInForm({
 
     if (!hasAnyData) {
       setErrorMessage("Enter at least one detail before saving your check-in.");
-      return;
+      return null;
     }
 
-    const payload: CheckInCreatePayload = {
+    return {
       episode_status: episodeStatus,
       pain_severity: episodeStatus === "migraine" ? painSeverity : null,
       sleep_hours: parsedSleep,
@@ -429,10 +427,56 @@ export function CheckInForm({
       episode_details: buildEpisodeDetails(),
       custom_fields: customFields,
       on_conflict: "ask",
-      meals_mode: mealsMode,
+      meals_mode: resolvedMealsMode,
     };
+  }
 
-    await submitPayload(payload);
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setPendingConflicts([]);
+    setPendingPayload(null);
+    setPendingMealMatch(null);
+
+    const duplicateMatch = findDuplicateMealTypeMatch(todayMeals, meals);
+    if (duplicateMatch !== null) {
+      setPendingMealMatch(duplicateMatch);
+      return;
+    }
+
+    const payload = buildPayload(meals);
+    if (payload !== null) {
+      await submitPayload(payload);
+    }
+  }
+
+  async function handleResolveDuplicateMeal(
+    resolution: "add_to_existing" | "keep_separate",
+  ) {
+    if (pendingMealMatch === null) {
+      return;
+    }
+
+    const resolvedDrafts: MealDraft[] =
+      resolution === "add_to_existing"
+        ? meals.map((draft) =>
+            draft.id === pendingMealMatch.draftId
+              ? {
+                  ...draft,
+                  updateExisting: true,
+                  targetMealIndex: pendingMealMatch.existingIndex,
+                  updateMode: "add",
+                }
+              : draft,
+          )
+        : meals;
+
+    setPendingMealMatch(null);
+    const payload = buildPayload(resolvedDrafts);
+    if (payload !== null) {
+      await submitPayload(payload);
+    }
   }
 
   async function handleConfirmReplace() {
@@ -466,12 +510,88 @@ export function CheckInForm({
         </div>
       )}
 
-      {pendingConflicts.length > 0 && (
-        <div className={styles.conflictPanel} role="alert">
+      {successMessage !== null && (
+        <div
+          className={`${styles.statusAlert} ${styles.statusSuccess}`}
+          role="status"
+        >
+          {successMessage}
+        </div>
+      )}
+
+      {pendingMealMatch !== null && (
+        <ConfirmDialog
+          title={`You already logged ${formatMealTypeLabel(pendingMealMatch.existingMeal.type)} today`}
+          onCancel={() => setPendingMealMatch(null)}
+          actions={
+            <>
+              <button
+                type="button"
+                className={styles.submitButton}
+                disabled={isSubmitting}
+                onClick={() => void handleResolveDuplicateMeal("add_to_existing")}
+              >
+                Add to existing{" "}
+                {formatMealTypeLabel(pendingMealMatch.existingMeal.type)}
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={isSubmitting}
+                onClick={() => void handleResolveDuplicateMeal("keep_separate")}
+              >
+                Log as separate meal
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={isSubmitting}
+                onClick={() => setPendingMealMatch(null)}
+              >
+                Cancel
+              </button>
+            </>
+          }
+        >
           <p>
-            <strong>Today already has values for these fields.</strong> Replace
-            them with your new entries?
+            Today&apos;s{" "}
+            {formatMealTypeLabel(pendingMealMatch.existingMeal.type)} currently
+            has: <strong>{pendingMealMatch.existingMeal.food}</strong>.
           </p>
+          <p>
+            Would you like to add{" "}
+            <strong>{pendingMealMatch.incomingFood}</strong> to that meal, or
+            record it as a separate entry?
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {pendingConflicts.length > 0 && (
+        <ConfirmDialog
+          title="Replace existing values for today?"
+          onCancel={handleCancelReplace}
+          actions={
+            <>
+              <button
+                type="button"
+                className={styles.submitButton}
+                disabled={isSubmitting}
+                onClick={() => void handleConfirmReplace()}
+              >
+                Replace existing values
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={isSubmitting}
+                onClick={handleCancelReplace}
+              >
+                Cancel
+              </button>
+            </>
+          }
+        >
+          <p>Today already has values for these fields:</p>
           <ul className={styles.conflictList}>
             {pendingConflicts.map((conflict) => (
               <li key={conflict.field}>
@@ -481,34 +601,7 @@ export function CheckInForm({
               </li>
             ))}
           </ul>
-          <div className={styles.conflictActions}>
-            <button
-              type="button"
-              className={styles.submitButton}
-              disabled={isSubmitting}
-              onClick={() => void handleConfirmReplace()}
-            >
-              Replace existing values
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              disabled={isSubmitting}
-              onClick={handleCancelReplace}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {successMessage !== null && (
-        <div
-          className={`${styles.statusAlert} ${styles.statusSuccess}`}
-          role="status"
-        >
-          {successMessage}
-        </div>
+        </ConfirmDialog>
       )}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -1093,30 +1186,98 @@ export function CheckInForm({
             <div className={styles.subList}>
               {meals.map((meal) => (
                 <div key={meal.id} className={styles.subCard}>
-                  <div className={styles.field}>
-                    <label
-                      htmlFor={`meal-type-${meal.id}`}
-                      className={styles.label}
-                    >
-                      Meal type
-                    </label>
-                    <select
-                      id={`meal-type-${meal.id}`}
-                      className={styles.select}
-                      value={meal.type}
-                      onChange={(event) =>
-                        updateMeal(meal.id, {
-                          type: event.target.value as MealType,
-                        })
-                      }
-                    >
-                      <option value="breakfast">Breakfast</option>
-                      <option value="brunch">Brunch</option>
-                      <option value="lunch">Lunch</option>
-                      <option value="dinner">Dinner</option>
-                      <option value="snack">Snack</option>
-                    </select>
-                  </div>
+                  {todayMeals.length > 0 && (
+                    <div className={`${styles.field} ${styles.fullWidth}`}>
+                      <label className={styles.checkboxLabel}>
+                        <input
+                          type="checkbox"
+                          checked={meal.updateExisting}
+                          onChange={(event) =>
+                            updateMeal(meal.id, {
+                              updateExisting: event.target.checked,
+                            })
+                          }
+                        />
+                        <span>Update existing meal</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {meal.updateExisting && todayMeals.length > 0 ? (
+                    <>
+                      <div className={styles.field}>
+                        <label
+                          htmlFor={`meal-target-${meal.id}`}
+                          className={styles.label}
+                        >
+                          Which meal
+                        </label>
+                        <select
+                          id={`meal-target-${meal.id}`}
+                          className={styles.select}
+                          value={meal.targetMealIndex}
+                          onChange={(event) =>
+                            updateMeal(meal.id, {
+                              targetMealIndex: Number(event.target.value),
+                            })
+                          }
+                        >
+                          {todayMeals.map((existingMeal, index) => (
+                            <option key={`target-${index}`} value={index}>
+                              {formatMealOptionLabel(existingMeal)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className={styles.field}>
+                        <label
+                          htmlFor={`meal-update-mode-${meal.id}`}
+                          className={styles.label}
+                        >
+                          Update action
+                        </label>
+                        <select
+                          id={`meal-update-mode-${meal.id}`}
+                          className={styles.select}
+                          value={meal.updateMode}
+                          onChange={(event) =>
+                            updateMeal(meal.id, {
+                              updateMode: event.target.value as MealUpdateMode,
+                            })
+                          }
+                        >
+                          <option value="add">Add to meal</option>
+                          <option value="replace">Replace meal</option>
+                        </select>
+                      </div>
+                    </>
+                  ) : (
+                    <div className={styles.field}>
+                      <label
+                        htmlFor={`meal-type-${meal.id}`}
+                        className={styles.label}
+                      >
+                        Meal type
+                      </label>
+                      <select
+                        id={`meal-type-${meal.id}`}
+                        className={styles.select}
+                        value={meal.type}
+                        onChange={(event) =>
+                          updateMeal(meal.id, {
+                            type: event.target.value as MealType,
+                          })
+                        }
+                      >
+                        <option value="breakfast">Breakfast</option>
+                        <option value="brunch">Brunch</option>
+                        <option value="lunch">Lunch</option>
+                        <option value="dinner">Dinner</option>
+                        <option value="snack">Snack</option>
+                      </select>
+                    </div>
+                  )}
 
                   <div className={styles.field}>
                     <label
@@ -1168,25 +1329,6 @@ export function CheckInForm({
                   </button>
                 </div>
               ))}
-
-              {meals.length > 0 && (
-                <div className={styles.field}>
-                  <label htmlFor="meals-mode-select" className={styles.label}>
-                    When saving meals today
-                  </label>
-                  <select
-                    id="meals-mode-select"
-                    className={styles.select}
-                    value={mealsMode}
-                    onChange={(event) =>
-                      setMealsMode(event.target.value as MealsMergeMode)
-                    }
-                  >
-                    <option value="append">Add to today&apos;s meals</option>
-                    <option value="replace">Replace today&apos;s meals</option>
-                  </select>
-                </div>
-              )}
 
               <button
                 type="button"

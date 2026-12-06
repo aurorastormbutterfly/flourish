@@ -82,6 +82,7 @@ describe("CheckInForm", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
+    expect(screen.queryByLabelText(/update existing meal/i)).toBeNull();
     fireEvent.change(screen.getByLabelText(/meal type/i), {
       target: { value: "breakfast" },
     });
@@ -90,9 +91,6 @@ describe("CheckInForm", () => {
     });
     fireEvent.change(screen.getByLabelText(/food eaten/i), {
       target: { value: "Porridge and berries" },
-    });
-    fireEvent.change(screen.getByLabelText(/when saving meals today/i), {
-      target: { value: "replace" },
     });
 
     fireEvent.change(screen.getByLabelText(/day type/i), {
@@ -132,7 +130,7 @@ describe("CheckInForm", () => {
           stress_level: "high",
         },
         on_conflict: "ask",
-        meals_mode: "replace",
+        meals_mode: "append",
       });
     });
 
@@ -141,7 +139,7 @@ describe("CheckInForm", () => {
     );
   });
 
-  it("shows a conflict confirmation panel on 409 and retries with on_conflict replace", async () => {
+  it("shows a conflict confirmation modal on 409 and retries with on_conflict replace", async () => {
     const onSubmit = vi
       .fn()
       .mockRejectedValueOnce(
@@ -163,10 +161,10 @@ describe("CheckInForm", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
 
-    const conflictAlert = await screen.findByRole("alert");
-    expect(conflictAlert).toHaveTextContent(/sleep \(hours\)/i);
-    expect(conflictAlert).toHaveTextContent(/currently 7/i);
-    expect(conflictAlert).toHaveTextContent(/6\.5/i);
+    const conflictDialog = await screen.findByRole("dialog");
+    expect(conflictDialog).toHaveTextContent(/sleep \(hours\)/i);
+    expect(conflictDialog).toHaveTextContent(/currently 7/i);
+    expect(conflictDialog).toHaveTextContent(/6\.5/i);
 
     fireEvent.click(
       screen.getByRole("button", { name: /replace existing values/i }),
@@ -184,6 +182,88 @@ describe("CheckInForm", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       /check-in saved/i,
     );
+  });
+
+  it("prompts in a modal when logging a meal type already recorded today and merges into it", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const todayMeals = [
+      { type: "breakfast" as const, time: "08:00", food: "Toast" },
+    ];
+
+    render(
+      <CheckInForm
+        suggestedCycleDay={null}
+        todayMeals={todayMeals}
+        onSubmitCheckIn={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
+    fireEvent.change(screen.getByLabelText(/food eaten/i), {
+      target: { value: "Orange juice" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(/already logged breakfast today/i);
+    expect(dialog).toHaveTextContent(/toast/i);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /add to existing breakfast/i }),
+    );
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          meals_mode: "replace",
+          custom_fields: {
+            meals: [
+              { type: "breakfast", time: "08:00", food: "Toast, Orange juice" },
+            ],
+            meals_count: 1,
+          },
+        }),
+      );
+    });
+  });
+
+  it("allows updating an existing meal directly via the Update existing meal checkbox without triggering a modal", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const todayMeals = [
+      { type: "breakfast" as const, time: "08:00", food: "Toast" },
+    ];
+
+    render(
+      <CheckInForm
+        suggestedCycleDay={null}
+        todayMeals={todayMeals}
+        onSubmitCheckIn={onSubmit}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
+    fireEvent.click(screen.getByLabelText(/update existing meal/i));
+    expect(screen.getByLabelText(/which meal/i)).toHaveValue("0");
+    fireEvent.change(screen.getByLabelText(/food eaten/i), {
+      target: { value: "Orange juice" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          meals_mode: "replace",
+          custom_fields: {
+            meals: [
+              { type: "breakfast", time: "08:00", food: "Toast, Orange juice" },
+            ],
+            meals_count: 1,
+          },
+        }),
+      );
+    });
   });
 
   it("resets cycle day to 1 when clicking Started period", () => {

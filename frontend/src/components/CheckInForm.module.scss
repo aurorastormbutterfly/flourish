@@ -304,17 +304,6 @@
   color: tokens.$colour-status-error;
 }
 
-.conflictPanel {
-  display: flex;
-  flex-direction: column;
-  gap: tokens.$space-3;
-  padding: tokens.$space-4;
-  border: 1.5px solid tokens.$colour-status-warn;
-  border-radius: tokens.$radius-md;
-  background-color: tokens.$colour-status-warn-bg;
-  color: tokens.$colour-status-warn;
-}
-
 .conflictList {
   margin: 0;
   padding-left: tokens.$space-5;
@@ -322,12 +311,6 @@
   flex-direction: column;
   gap: tokens.$space-1;
   font-size: 0.9375rem;
-}
-
-.conflictActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: tokens.$space-2;
 }
 
 .submitButton {

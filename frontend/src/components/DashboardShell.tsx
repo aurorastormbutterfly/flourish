@@ -13,6 +13,7 @@ import {
   type CheckInCreatePayload,
   type CheckInRecord,
 } from "@/lib/checkins";
+import { findTodayMeals } from "@/lib/meals";
 import styles from "./DashboardShell.module.scss";
 
 export function DashboardShell() {
@@ -138,6 +139,7 @@ export function DashboardShell() {
 
       <CheckInForm
         suggestedCycleDay={suggestedCycleDay}
+        todayMeals={findTodayMeals(checkIns)}
         onSubmitCheckIn={handleCreateCheckIn}
       />
 
