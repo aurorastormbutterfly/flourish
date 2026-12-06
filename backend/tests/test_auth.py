@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import Settings, load_settings
 from app.core.security import REFRESH_COOKIE_NAME, create_refresh_token
 from app.models.user import User
 
@@ -14,7 +14,7 @@ def test_settings_requires_jwt_secret_key(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
 
     with pytest.raises(ValidationError):
-        Settings(_env_file=None)
+        load_settings(env_file=None)
 
 
 def test_settings_rejects_short_jwt_secret_key(
@@ -23,7 +23,7 @@ def test_settings_rejects_short_jwt_secret_key(
     monkeypatch.setenv("JWT_SECRET_KEY", "too-short")
 
     with pytest.raises(ValidationError):
-        Settings(_env_file=None)
+        load_settings(env_file=None)
 
 
 def test_register_creates_user_returns_token_and_sets_httponly_cookie(

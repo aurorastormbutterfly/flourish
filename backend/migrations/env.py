@@ -5,7 +5,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app import models  # noqa: F401 - ensures all ORM models register on Base.metadata
-from app.config import Settings
+from app.config import load_settings
 from app.db.base import Base
 
 config = context.config
@@ -20,7 +20,7 @@ def get_database_url() -> str:
     env_database_url = os.environ.get("DATABASE_URL")
     if env_database_url:
         return env_database_url
-    return Settings().database_url
+    return load_settings().database_url
 
 
 def run_migrations_offline() -> None:

@@ -31,3 +31,10 @@ class Settings(BaseSettings):
             for origin in self.cors_origins.split(",")
             if origin.strip()
         ]
+
+
+def load_settings(*, env_file: Path | None = REPO_ROOT / ".env") -> Settings:
+    # Pydantic BaseSettings populates required fields from environment variables
+    # and accepts _env_file at runtime, which static dataclass checkers do not model.
+    return Settings(_env_file=env_file)  # pyright: ignore[reportCallIssue]
+

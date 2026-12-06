@@ -7,7 +7,7 @@ from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
-from app.config import Settings
+from app.config import load_settings
 from app.db.base import Base
 from app.db.session import create_db_engine, create_session_factory
 from app.models.user import User
@@ -16,7 +16,7 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_settings_provides_default_postgres_database_url() -> None:
-    settings = Settings()
+    settings = load_settings(env_file=None)
 
     assert settings.database_url.startswith("postgresql+psycopg://")
 
