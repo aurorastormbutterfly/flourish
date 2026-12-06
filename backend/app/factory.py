@@ -18,7 +18,10 @@ def create_app(
     google_oauth_client: GoogleOAuthClientProtocol | None = None,
 ) -> FastAPI:
     app_settings = settings or load_settings()
-    db_engine = create_db_engine(app_settings.database_url)
+    db_engine = create_db_engine(
+        app_settings.database_url,
+        use_null_pool=app_settings.should_use_null_pool,
+    )
     session_factory = create_session_factory(db_engine)
 
     @asynccontextmanager

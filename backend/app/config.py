@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic import Field
@@ -13,14 +14,15 @@ class Settings(BaseSettings):
     database_url: str = (
         "postgresql+psycopg://flourish:flourish_dev@localhost:5432/flourish"
     )
-    jwt_secret_key: str = Field(min_length=32)
+    db_use_null_pool: bool = False
+    jwt_secret_key: str = Field(min_length=32, repr=False)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False
 
     google_client_id: str | None = None
-    google_client_secret: str | None = None
+    google_client_secret: str | None = Field(default=None, repr=False)
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
 
     model_config = SettingsConfigDict(
@@ -40,6 +42,12 @@ class Settings(BaseSettings):
     @property
     def google_oauth_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def should_use_null_pool(self) -> bool:
+        return self.db_use_null_pool or bool(
+            os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+        )
 
 
 def load_settings(*, env_file: Path | None = REPO_ROOT / ".env") -> Settings:
