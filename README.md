@@ -43,15 +43,21 @@ Requires Python 3.12+ and `uv`.
    uv sync
    ```
 
-2. Start the development server:
+2. Run database migrations (requires PostgreSQL from step 1 to be running):
+
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+3. Start the development server:
 
    ```bash
    uv run uvicorn app.main:app --reload
    ```
 
-3. Verify the health endpoint at `http://localhost:8000/health` (interactive API docs are available at `http://localhost:8000/docs`).
+4. Verify the health endpoint at `http://localhost:8000/health` (interactive API docs are available at `http://localhost:8000/docs`).
 
-4. Run the backend test suite:
+5. Run the backend test suite:
 
    ```bash
    uv run pytest

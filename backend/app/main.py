@@ -1,14 +1,28 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import Settings
+from app.db.session import create_db_engine, create_session_factory
 from app.schemas.health import HealthResponse
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     app_settings = settings or Settings()
+    db_engine = create_db_engine(app_settings.database_url)
+    session_factory = create_session_factory(db_engine)
 
-    app = FastAPI(title=app_settings.app_name)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        db_engine.dispose()
+
+    app = FastAPI(title=app_settings.app_name, lifespan=lifespan)
+    app.state.settings = app_settings
+    app.state.db_engine = db_engine
+    app.state.session_factory = session_factory
 
     app.add_middleware(
         CORSMiddleware,

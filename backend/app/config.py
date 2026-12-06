@@ -8,6 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Flourish API"
     cors_origins: str = "http://localhost:3000"
+    database_url: str = "postgresql+psycopg://flourish:flourish_dev@localhost:5432/flourish"
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
