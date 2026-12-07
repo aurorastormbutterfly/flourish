@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
-
+from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,6 +26,13 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: str | None = Field(default=None, repr=False)
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
+    llm_provider: Literal["ollama", "bedrock"] = "ollama"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "mistral"
+    bedrock_region: str = "eu-west-2"
+    bedrock_model_id: str = "mistral.mistral-large-2407-v1:0"
+    llm_timeout_seconds: float = Field(default=30.0, gt=0)
+
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
