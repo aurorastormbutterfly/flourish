@@ -4,10 +4,10 @@ from typing import Any
 from app.ai.base import LLMProviderProtocol
 from app.schemas.checkin import EpisodeStatus
 from app.schemas.extraction import (
-    BrainDumpLLMOutput,
     CheckInExtractionResponse,
     DailyHabitExtractionFields,
     EpisodeExtractionFields,
+    FreeTextLLMOutput,
 )
 
 EXTRACTION_SYSTEM_PROMPT = (
@@ -138,7 +138,7 @@ def extract_checkin_from_text(
     extracted = llm_provider.generate_structured(
         system_prompt=EXTRACTION_SYSTEM_PROMPT,
         user_prompt=raw_text,
-        response_model=BrainDumpLLMOutput,
+        response_model=FreeTextLLMOutput,
     )
     episode = _extract_episode_fields(extracted)
     habits = _extract_daily_habit_fields(extracted)

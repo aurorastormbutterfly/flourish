@@ -6,6 +6,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.ai.base import LLMProviderProtocol
+from app.ai.factory import create_llm_provider
 from app.api.routes.auth import router as auth_router
 from app.api.routes.checkins import router as checkins_router
 from app.config import Settings, load_settings
@@ -18,6 +20,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     google_oauth_client: GoogleOAuthClientProtocol | None = None,
+    llm_provider: LLMProviderProtocol | None = None,
 ) -> FastAPI:
     app_settings = settings or load_settings()
     db_engine = create_db_engine(
@@ -36,6 +39,7 @@ def create_app(
     app.state.db_engine = db_engine
     app.state.session_factory = session_factory
     app.state.google_oauth_client = google_oauth_client or GoogleOAuthClient()
+    app.state.llm_provider = llm_provider or create_llm_provider(app_settings)
 
     app.add_middleware(
         CORSMiddleware,

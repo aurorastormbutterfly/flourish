@@ -1,47 +1,27 @@
-from typing import Any
-
-from app.ai.base import StructuredOutputT
 from app.schemas.checkin import MedicationEntry
 from app.schemas.extraction import (
-    BrainDumpLLMOutput,
+    FreeTextLLMOutput,
     ExtractedMeal,
     SuggestedCustomField,
 )
 from app.services.extraction_service import extract_checkin_from_text
 
-
-class FakeLLMProvider:
-    # Pretends to be Ollama or Bedrock so tests never make real AI calls.
-    def __init__(self, output: BrainDumpLLMOutput) -> None:
-        self._output = output
-        self.last_user_prompt: str | None = None
-        self.last_response_model: type[Any] | None = None
-
-    def generate_structured(
-        self,
-        *,
-        system_prompt: str,
-        user_prompt: str,
-        response_model: type[StructuredOutputT],
-    ) -> StructuredOutputT:
-        self.last_user_prompt = user_prompt
-        self.last_response_model = response_model
-        return self._output  # type: ignore[return-value]
+from tests.fakes import FakeLLMProvider
 
 
 def test_extract_checkin_sends_note_to_provider_and_preserves_raw_text() -> None:
     note_text = "Anything - it doesn't matter."
-    fake_provider = FakeLLMProvider(BrainDumpLLMOutput())
+    fake_provider = FakeLLMProvider(FreeTextLLMOutput())
 
     draft = extract_checkin_from_text(note_text, fake_provider)
 
     assert fake_provider.last_user_prompt == note_text
-    assert fake_provider.last_response_model is BrainDumpLLMOutput
+    assert fake_provider.last_response_model is FreeTextLLMOutput
     assert draft.raw_text == note_text
 
 
 def test_extract_checkin_maps_episode_status() -> None:
-    fake_provider = FakeLLMProvider(BrainDumpLLMOutput(episode_status="migraine"))
+    fake_provider = FakeLLMProvider(FreeTextLLMOutput(episode_status="migraine"))
 
     draft = extract_checkin_from_text("Had a migraine today.", fake_provider)
 
@@ -50,7 +30,7 @@ def test_extract_checkin_maps_episode_status() -> None:
 
 def test_extract_checkin_maps_associated_episode_details_that_are_stated() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             episode_status="migraine",
             pain_severity=7,
             with_aura=False,
@@ -76,7 +56,7 @@ def test_extract_checkin_maps_associated_episode_details_that_are_stated() -> No
 
 def test_extract_checkin_omits_unstated_episode_details() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             episode_status="migraine",
             pain_severity=None,
             with_aura=None,
@@ -95,7 +75,7 @@ def test_extract_checkin_omits_unstated_episode_details() -> None:
 
 def test_extract_checkin_maps_migraine_medications_and_durations() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             episode_status="migraine",
             medications=[
                 MedicationEntry(
@@ -134,7 +114,7 @@ def test_extract_checkin_maps_headache_and_strips_migraine_only_fields() -> None
     # Even if the AI mistakenly outputs migraine-only fields (pain_severity,
     # aura, or a triptan) for a headache, Flourish's clinical rules strip them.
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             episode_status="headache",
             pain_severity=5,
             headache_intensity="medium",
@@ -168,7 +148,7 @@ def test_extract_checkin_maps_headache_and_strips_migraine_only_fields() -> None
 
 def test_extract_checkin_clears_episode_fields_on_crystal_clear_day() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             episode_status="crystal_clear",
             pain_severity=2,
             nausea=True,
@@ -184,7 +164,7 @@ def test_extract_checkin_clears_episode_fields_on_crystal_clear_day() -> None:
 
 def test_extract_checkin_maps_sleep_and_cycle_fields() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             sleep_hours=5.5,
             cycle_day=26,
             bedtime="23:30",
@@ -211,7 +191,7 @@ def test_extract_checkin_maps_sleep_and_cycle_fields() -> None:
 
 def test_extract_checkin_maps_daily_habits_and_omits_unstated_ones() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             water_litres=2.0,
             exercise_aerobic_mins=30,
             exercise_intensity="moderate",
@@ -236,7 +216,7 @@ def test_extract_checkin_maps_daily_habits_and_omits_unstated_ones() -> None:
 
 def test_extract_checkin_maps_meals_and_calculates_meals_count() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             meals=[
                 ExtractedMeal(type="breakfast", time="08:30", description="Porridge"),
                 ExtractedMeal(type="lunch", description="Cheese sandwich"),
@@ -260,7 +240,7 @@ def test_extract_checkin_maps_meals_and_calculates_meals_count() -> None:
 
 def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
     fake_provider = FakeLLMProvider(
-        BrainDumpLLMOutput(
+        FreeTextLLMOutput(
             suggested_fields=[
                 SuggestedCustomField(
                     name="caffeine_cups",

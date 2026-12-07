@@ -2,6 +2,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.ai.base import LLMProviderProtocol
 from app.config import Settings
 from app.core.google_oauth import GoogleOAuthClientProtocol
 from app.core.security import InvalidTokenError, decode_token
@@ -18,6 +19,10 @@ def get_settings(request: Request) -> Settings:
 
 def get_google_oauth_client(request: Request) -> GoogleOAuthClientProtocol:
     return request.app.state.google_oauth_client
+
+
+def get_llm_provider(request: Request) -> LLMProviderProtocol:
+    return request.app.state.llm_provider
 
 
 def _unauthorized_exception(detail: str = "Not authenticated") -> HTTPException:

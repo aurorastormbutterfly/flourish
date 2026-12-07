@@ -9,6 +9,7 @@ HeadacheIntensity = Literal["light", "medium", "severe"]
 MedicationCategory = Literal["painkiller", "triptan"]
 ConflictPolicy = Literal["ask", "replace"]
 MealsMergeMode = Literal["append", "replace"]
+CheckInSource = Literal["manual", "free_text"]
 
 MAX_CYCLE_DAY = 40
 MAX_DURATION_HOURS = 168
@@ -70,6 +71,7 @@ class CheckInCreate(BaseModel):
     episode_details: dict[str, Any] = Field(default_factory=dict)
     custom_fields: dict[str, Any] = Field(default_factory=dict)
     raw_text: str | None = Field(default=None, max_length=5000)
+    source: CheckInSource = "manual"
     on_conflict: ConflictPolicy = "ask"
     meals_mode: MealsMergeMode = "append"
 

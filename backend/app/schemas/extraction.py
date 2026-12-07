@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.checkin import (
     MAX_CYCLE_DAY,
@@ -66,10 +66,21 @@ class DailyHabitExtractionFields(BaseModel):
     cycle_day: int | None = Field(default=None, ge=1, le=MAX_CYCLE_DAY)
 
 
-class BrainDumpLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
+class FreeTextLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
     # Combines both halves into one flat JSON Schema for the AI while keeping
     # episode fields and daily habit fields cleanly separated in Python.
     suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
+
+
+class CheckInExtractionRequest(BaseModel):
+    raw_text: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("raw_text")
+    @classmethod
+    def reject_blank_raw_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Note cannot be blank")
+        return value
 
 
 class CheckInExtractionResponse(BaseModel):

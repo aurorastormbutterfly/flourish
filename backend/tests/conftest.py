@@ -2,11 +2,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.config import Settings
 from app.db.base import Base
 from app.factory import create_app
+from fastapi.testclient import TestClient
 
 TEST_JWT_SECRET = "test-only-jwt-secret-key-at-least-thirty-two-bytes-long-0001"
 
