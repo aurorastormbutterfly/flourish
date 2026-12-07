@@ -1,9 +1,13 @@
+from dataclasses import dataclass
 from typing import Any
 
 from app.ai.base import LLMProviderProtocol
+from app.schemas.checkin import EpisodeStatus
 from app.schemas.extraction import (
     BrainDumpLLMOutput,
     CheckInExtractionResponse,
+    DailyHabitExtractionFields,
+    EpisodeExtractionFields,
 )
 
 EXTRACTION_SYSTEM_PROMPT = (
@@ -15,6 +19,20 @@ EXTRACTION_SYSTEM_PROMPT = (
 )
 
 
+@dataclass(frozen=True)
+class MappedEpisode:
+    episode_status: EpisodeStatus | None
+    pain_severity: int | None
+    episode_details: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class MappedDailyHabits:
+    sleep_hours: float | None
+    cycle_day: int | None
+    custom_fields: dict[str, Any]
+
+
 def _omit_none(values: dict[str, Any]) -> dict[str, Any]:
     cleaned: dict[str, Any] = {}
     for field_name, value in values.items():
@@ -23,7 +41,7 @@ def _omit_none(values: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
-def _build_episode_details(extracted: BrainDumpLLMOutput) -> dict[str, Any]:
+def _extract_episode_fields(extracted: EpisodeExtractionFields) -> MappedEpisode:
     if extracted.episode_status == "migraine":
         details = _omit_none(
             {
@@ -37,14 +55,16 @@ def _build_episode_details(extracted: BrainDumpLLMOutput) -> dict[str, Any]:
         )
         if extracted.medications:
             details["medication_taken"] = True
-            # model_dump(exclude_none=True) converts each Pydantic MedicationEntry
-            # into a plain dict and leaves out unset optional keys (like dose).
             details["medications"] = [
                 entry.model_dump(exclude_none=True) for entry in extracted.medications
             ]
         if extracted.other_symptoms:
             details["other_symptoms"] = extracted.other_symptoms
-        return details
+        return MappedEpisode(
+            episode_status="migraine",
+            pain_severity=extracted.pain_severity,
+            episode_details=details,
+        )
 
     if extracted.episode_status == "headache":
         details = _omit_none(
@@ -65,13 +85,24 @@ def _build_episode_details(extracted: BrainDumpLLMOutput) -> dict[str, Any]:
         if allowed_meds:
             details["medication_taken"] = True
             details["medications"] = allowed_meds
-        return details
+        return MappedEpisode(
+            episode_status="headache",
+            pain_severity=None,
+            episode_details=details,
+        )
 
-    # On crystal_clear days or notes with no head status, episode_details stays empty.
-    return {}
+    # On crystal_clear days or notes with no head status, drop pain_severity
+    # and keep episode_details empty.
+    return MappedEpisode(
+        episode_status=extracted.episode_status,
+        pain_severity=None,
+        episode_details={},
+    )
 
 
-def _build_custom_fields(extracted: BrainDumpLLMOutput) -> dict[str, Any]:
+def _extract_daily_habit_fields(
+    extracted: DailyHabitExtractionFields,
+) -> MappedDailyHabits:
     custom_fields = _omit_none(
         {
             "bedtime": extracted.bedtime,
@@ -93,7 +124,11 @@ def _build_custom_fields(extracted: BrainDumpLLMOutput) -> dict[str, Any]:
         ]
         custom_fields["meals_count"] = len(extracted.meals)
 
-    return custom_fields
+    return MappedDailyHabits(
+        sleep_hours=extracted.sleep_hours,
+        cycle_day=extracted.cycle_day,
+        custom_fields=custom_fields,
+    )
 
 
 def extract_checkin_from_text(
@@ -105,19 +140,16 @@ def extract_checkin_from_text(
         user_prompt=raw_text,
         response_model=BrainDumpLLMOutput,
     )
-
-    # Only migraines carry a 1-10 pain_severity score; drop it on headaches or clear days.
-    pain_severity = (
-        extracted.pain_severity if extracted.episode_status == "migraine" else None
-    )
+    episode = _extract_episode_fields(extracted)
+    habits = _extract_daily_habit_fields(extracted)
 
     return CheckInExtractionResponse(
         raw_text=raw_text,
-        episode_status=extracted.episode_status,
-        pain_severity=pain_severity,
-        episode_details=_build_episode_details(extracted),
-        sleep_hours=extracted.sleep_hours,
-        cycle_day=extracted.cycle_day,
-        custom_fields=_build_custom_fields(extracted),
+        episode_status=episode.episode_status,
+        pain_severity=episode.pain_severity,
+        episode_details=episode.episode_details,
+        sleep_hours=habits.sleep_hours,
+        cycle_day=habits.cycle_day,
+        custom_fields=habits.custom_fields,
         suggested_fields=extracted.suggested_fields,
     )

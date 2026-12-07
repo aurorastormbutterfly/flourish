@@ -30,9 +30,8 @@ class SuggestedCustomField(BaseModel):
     reason: str | None = Field(default=None, max_length=200)
 
 
-class BrainDumpLLMOutput(BaseModel):
-    # Flat form the AI fills in; extraction_service groups these into the
-    # nested episode_details and custom_fields shapes Flourish expects.
+class EpisodeExtractionFields(BaseModel):
+    # Condition-specific (migraine / headache) fields extracted from free text.
     episode_status: EpisodeStatus | None = None
     pain_severity: int | None = Field(default=None, ge=1, le=10)
     headache_intensity: HeadacheIntensity | None = None
@@ -49,12 +48,14 @@ class BrainDumpLLMOutput(BaseModel):
     )
     other_symptoms: dict[str, str] = Field(default_factory=dict)
 
+
+class DailyHabitExtractionFields(BaseModel):
+    # Condition-agnostic daily habits and circumstances shared across all users.
     sleep_hours: float | None = Field(default=None, ge=0, le=24)
     bedtime: str | None = Field(default=None, max_length=20)
     sleep_quality: SleepQuality | None = None
     woke_in_night: bool | None = None
     night_wakeups: int | None = Field(default=None, ge=0, le=20)
-
     water_litres: float | None = Field(default=None, ge=0, le=20)
     exercise_aerobic_mins: int | None = Field(default=None, ge=0, le=600)
     exercise_anaerobic_mins: int | None = Field(default=None, ge=0, le=600)
@@ -64,6 +65,10 @@ class BrainDumpLLMOutput(BaseModel):
     stress_level: StressLevel | None = None
     cycle_day: int | None = Field(default=None, ge=1, le=MAX_CYCLE_DAY)
 
+
+class BrainDumpLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
+    # Combines both halves into one flat JSON Schema for the AI while keeping
+    # episode fields and daily habit fields cleanly separated in Python.
     suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
 
 
