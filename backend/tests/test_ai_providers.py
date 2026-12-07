@@ -94,6 +94,7 @@ def test_ollama_provider_sends_schema_and_parses_response() -> None:
     assert captured_payload["model"] == "mistral"
     assert captured_payload["stream"] is False
     assert captured_payload["format"] == NoteSample.model_json_schema()
+    assert "label" in captured_payload["messages"][0]["content"]
 
 
 def test_ollama_provider_raises_unavailable_on_http_error() -> None:

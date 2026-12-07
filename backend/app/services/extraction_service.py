@@ -12,10 +12,18 @@ from app.schemas.extraction import (
 
 EXTRACTION_SYSTEM_PROMPT = (
     "You extract structured migraine and daily wellbeing data from a user's "
-    "free-text note. Only extract facts explicitly stated in the note, leave "
-    "unmentioned fields as null or empty lists, and never invent values. "
-    "Put notable extra triggers or symptoms that do not fit a standard field "
-    "into suggested_fields."
+    "free-text note into the exact top-level fields of the JSON Schema.\n"
+    "Rules:\n"
+    "1. Always populate the matching top-level fields directly (episode_status, "
+    "pain_severity, with_aura, nausea, vomiting, medications, sleep_hours, "
+    "water_litres, meals, stress_level, day_type, cycle_day, etc.).\n"
+    "2. Capture explicit negations as false (for example 'didn't have an aura' -> "
+    "with_aura: false, 'wasn't sick' -> vomiting: false). Leave genuinely "
+    "unmentioned fields as null or empty lists.\n"
+    "3. Never guess or invent facts that are not in the note.\n"
+    "4. Only use suggested_fields for extra triggers or factors that have NO "
+    "matching top-level field (such as caffeine or weather). Never duplicate "
+    "standard fields in suggested_fields, and never emit 'null' as a value."
 )
 
 

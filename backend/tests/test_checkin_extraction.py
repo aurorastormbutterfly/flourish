@@ -1,7 +1,7 @@
 from app.schemas.checkin import MedicationEntry
 from app.schemas.extraction import (
-    FreeTextLLMOutput,
     ExtractedMeal,
+    FreeTextLLMOutput,
     SuggestedCustomField,
 )
 from app.services.extraction_service import extract_checkin_from_text

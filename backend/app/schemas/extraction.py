@@ -32,12 +32,32 @@ class SuggestedCustomField(BaseModel):
 
 class EpisodeExtractionFields(BaseModel):
     # Condition-specific (migraine / headache) fields extracted from free text.
-    episode_status: EpisodeStatus | None = None
-    pain_severity: int | None = Field(default=None, ge=1, le=10)
-    headache_intensity: HeadacheIntensity | None = None
-    with_aura: bool | None = None
-    nausea: bool | None = None
-    vomiting: bool | None = None
+    episode_status: EpisodeStatus | None = Field(
+        default=None,
+        description="Set to 'migraine', 'headache', or 'crystal_clear' when stated; null if head status is not mentioned.",
+    )
+    pain_severity: int | None = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="Migraine pain score from 1 to 10 (e.g. '7 out of 10' -> 7). Only for migraines.",
+    )
+    headache_intensity: HeadacheIntensity | None = Field(
+        default=None,
+        description="Headache intensity ('light', 'medium', or 'severe') when episode_status is 'headache'.",
+    )
+    with_aura: bool | None = Field(
+        default=None,
+        description="True if aura occurred, False if explicitly denied (e.g. 'no aura' or 'didn't have an aura'), null if unmentioned.",
+    )
+    nausea: bool | None = Field(
+        default=None,
+        description="True if nauseous, False if explicitly denied, null if unmentioned.",
+    )
+    vomiting: bool | None = Field(
+        default=None,
+        description="True if vomited or was sick, False if explicitly denied (e.g. 'wasn't sick'), null if unmentioned.",
+    )
     medications: list[MedicationEntry] = Field(default_factory=list)
     duration_hours: float | None = Field(default=None, ge=0, le=MAX_DURATION_HOURS)
     duration_pre_meds_hours: float | None = Field(
@@ -69,7 +89,10 @@ class DailyHabitExtractionFields(BaseModel):
 class FreeTextLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
     # Combines both halves into one flat JSON Schema for the AI while keeping
     # episode fields and daily habit fields cleanly separated in Python.
-    suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
+    suggested_fields: list[SuggestedCustomField] = Field(
+        default_factory=list,
+        description="Only extra triggers or factors NOT covered by any standard field above (e.g. caffeine, weather, screen glare). Leave empty if all mentioned details fit standard fields.",
+    )
 
 
 class CheckInExtractionRequest(BaseModel):

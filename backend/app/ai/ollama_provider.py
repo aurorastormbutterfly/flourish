@@ -5,6 +5,7 @@ import httpx
 from app.ai.base import (
     AIProviderUnavailableError,
     StructuredOutputT,
+    build_json_schema_system_prompt,
     parse_structured_json,
 )
 
@@ -30,13 +31,18 @@ class OllamaProvider:
         user_prompt: str,
         response_model: type[StructuredOutputT],
     ) -> StructuredOutputT:
+        # Ollama's `format` constrains output tokens but does not show the schema
+        # inside the prompt context, so we also embed the JSON Schema in the system message.
+        system_with_schema = build_json_schema_system_prompt(
+            system_prompt, response_model
+        )
         payload: dict[str, Any] = {
             "model": self._model,
             "stream": False,
             "format": response_model.model_json_schema(),
             "options": {"temperature": 0},
             "messages": [
-                {"role": "system", "content": system_prompt},
+                {"role": "system", "content": system_with_schema},
                 {"role": "user", "content": user_prompt},
             ],
         }
