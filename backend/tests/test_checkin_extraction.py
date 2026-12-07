@@ -1,0 +1,282 @@
+from typing import Any
+
+from app.ai.base import StructuredOutputT
+from app.schemas.checkin import MedicationEntry
+from app.schemas.extraction import (
+    BrainDumpLLMOutput,
+    ExtractedMeal,
+    SuggestedCustomField,
+)
+from app.services.extraction_service import extract_checkin_from_text
+
+
+class FakeLLMProvider:
+    # Pretends to be Ollama or Bedrock so tests never make real AI calls.
+    def __init__(self, output: BrainDumpLLMOutput) -> None:
+        self._output = output
+        self.last_user_prompt: str | None = None
+        self.last_response_model: type[Any] | None = None
+
+    def generate_structured(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: type[StructuredOutputT],
+    ) -> StructuredOutputT:
+        self.last_user_prompt = user_prompt
+        self.last_response_model = response_model
+        return self._output  # type: ignore[return-value]
+
+
+def test_extract_checkin_sends_note_to_provider_and_preserves_raw_text() -> None:
+    note_text = "Anything - it doesn't matter."
+    fake_provider = FakeLLMProvider(BrainDumpLLMOutput())
+
+    draft = extract_checkin_from_text(note_text, fake_provider)
+
+    assert fake_provider.last_user_prompt == note_text
+    assert fake_provider.last_response_model is BrainDumpLLMOutput
+    assert draft.raw_text == note_text
+
+
+def test_extract_checkin_maps_episode_status() -> None:
+    fake_provider = FakeLLMProvider(BrainDumpLLMOutput(episode_status="migraine"))
+
+    draft = extract_checkin_from_text("Had a migraine today.", fake_provider)
+
+    assert draft.episode_status == "migraine"
+
+
+def test_extract_checkin_maps_associated_episode_details_that_are_stated() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            episode_status="migraine",
+            pain_severity=7,
+            with_aura=False,
+            nausea=True,
+            vomiting=False,
+        )
+    )
+
+    note_text = (
+        "Had a bad migraine today - 7 out of 10 for pain. "
+        "I felt nauseous, but wasn't sick. At least I didn't have an aura."
+    )
+    draft = extract_checkin_from_text(note_text, fake_provider)
+
+    assert draft.episode_status == "migraine"
+    assert draft.pain_severity == 7
+    assert draft.episode_details == {
+        "with_aura": False,
+        "nausea": True,
+        "vomiting": False,
+    }
+
+
+def test_extract_checkin_omits_unstated_episode_details() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            episode_status="migraine",
+            pain_severity=None,
+            with_aura=None,
+            nausea=True,
+            vomiting=None,
+        )
+    )
+
+    note_text = "Had a migraine today. I felt nauseous."
+    draft = extract_checkin_from_text(note_text, fake_provider)
+
+    assert draft.episode_status == "migraine"
+    assert draft.episode_details == {"nausea": True}
+    assert draft.pain_severity is None
+
+
+def test_extract_checkin_maps_migraine_medications_and_durations() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            episode_status="migraine",
+            medications=[
+                MedicationEntry(
+                    category="triptan",
+                    name="Sumatriptan",
+                    dose="50mg",
+                    responsive=True,
+                )
+            ],
+            duration_pre_meds_hours=1.5,
+            duration_post_meds_hours=2.0,
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Migraine built for 1.5h, took sumatriptan 50mg and it cleared after 2h.",
+        fake_provider,
+    )
+
+    assert draft.episode_details == {
+        "medication_taken": True,
+        "medications": [
+            {
+                "category": "triptan",
+                "name": "Sumatriptan",
+                "dose": "50mg",
+                "responsive": True,
+            }
+        ],
+        "duration_pre_meds_hours": 1.5,
+        "duration_post_meds_hours": 2.0,
+    }
+
+
+def test_extract_checkin_maps_headache_and_strips_migraine_only_fields() -> None:
+    # Even if the AI mistakenly outputs migraine-only fields (pain_severity,
+    # aura, or a triptan) for a headache, Flourish's clinical rules strip them.
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            episode_status="headache",
+            pain_severity=5,
+            headache_intensity="medium",
+            with_aura=True,
+            medications=[
+                MedicationEntry(category="painkiller", name="Ibuprofen", dose="400mg"),
+                MedicationEntry(category="triptan", name="Sumatriptan", dose="50mg"),
+            ],
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Medium tension headache, took 400mg ibuprofen.",
+        fake_provider,
+    )
+
+    assert draft.episode_status == "headache"
+    assert draft.pain_severity is None
+    assert draft.episode_details == {
+        "intensity": "medium",
+        "medication_taken": True,
+        "medications": [
+            {
+                "category": "painkiller",
+                "name": "Ibuprofen",
+                "dose": "400mg",
+            }
+        ],
+    }
+
+
+def test_extract_checkin_clears_episode_fields_on_crystal_clear_day() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            episode_status="crystal_clear",
+            pain_severity=2,
+            nausea=True,
+        )
+    )
+
+    draft = extract_checkin_from_text("Crystal clear head all day.", fake_provider)
+
+    assert draft.episode_status == "crystal_clear"
+    assert draft.pain_severity is None
+    assert draft.episode_details == {}
+
+
+def test_extract_checkin_maps_sleep_and_cycle_fields() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            sleep_hours=5.5,
+            cycle_day=26,
+            bedtime="23:30",
+            sleep_quality="poor",
+            woke_in_night=True,
+            night_wakeups=2,
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Went to bed around 23:30, 5.5h poor sleep, woke twice. Cycle day 26.",
+        fake_provider,
+    )
+
+    assert draft.sleep_hours == 5.5
+    assert draft.cycle_day == 26
+    assert draft.custom_fields == {
+        "bedtime": "23:30",
+        "sleep_quality": "poor",
+        "woke_in_night": True,
+        "night_wakeups": 2,
+    }
+
+
+def test_extract_checkin_maps_daily_habits_and_omits_unstated_ones() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            water_litres=2.0,
+            exercise_aerobic_mins=30,
+            exercise_intensity="moderate",
+            day_type="work_day",
+            stress_level="high",
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Stressful work day, drank 2L water and did a 30 min moderate run.",
+        fake_provider,
+    )
+
+    assert draft.custom_fields == {
+        "water_litres": 2.0,
+        "exercise_aerobic_mins": 30,
+        "exercise_intensity": "moderate",
+        "day_type": "work_day",
+        "stress_level": "high",
+    }
+
+
+def test_extract_checkin_maps_meals_and_calculates_meals_count() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            meals=[
+                ExtractedMeal(type="breakfast", time="08:30", description="Porridge"),
+                ExtractedMeal(type="lunch", description="Cheese sandwich"),
+            ]
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Porridge at 8:30 and a cheese sandwich for lunch.",
+        fake_provider,
+    )
+
+    assert draft.custom_fields == {
+        "meals": [
+            {"type": "breakfast", "time": "08:30", "description": "Porridge"},
+            {"type": "lunch", "description": "Cheese sandwich"},
+        ],
+        "meals_count": 2,
+    }
+
+
+def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
+    fake_provider = FakeLLMProvider(
+        BrainDumpLLMOutput(
+            suggested_fields=[
+                SuggestedCustomField(
+                    name="caffeine_cups",
+                    value="3",
+                    reason="Mentioned 3 coffees",
+                )
+            ]
+        )
+    )
+
+    draft = extract_checkin_from_text("Had 3 coffees before noon.", fake_provider)
+
+    assert draft.suggested_fields == [
+        SuggestedCustomField(
+            name="caffeine_cups",
+            value="3",
+            reason="Mentioned 3 coffees",
+        )
+    ]

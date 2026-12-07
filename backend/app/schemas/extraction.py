@@ -1,0 +1,80 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from app.schemas.checkin import (
+    MAX_CYCLE_DAY,
+    MAX_DURATION_HOURS,
+    EpisodeStatus,
+    HeadacheIntensity,
+    MedicationEntry,
+)
+
+SleepQuality = Literal["none", "poor", "ok", "good"]
+ExerciseIntensity = Literal["light", "moderate", "intense"]
+DayType = Literal["work_day", "day_off"]
+StressLevel = Literal["low", "moderate", "high"]
+MealType = Literal["breakfast", "brunch", "lunch", "dinner", "snack"]
+
+
+class ExtractedMeal(BaseModel):
+    type: MealType
+    time: str | None = None
+    description: str = Field(min_length=1, max_length=200)
+
+
+class SuggestedCustomField(BaseModel):
+    # Extra triggers or symptoms from free text that do not fit a standard field.
+    name: str = Field(min_length=1, max_length=60)
+    value: str = Field(min_length=1, max_length=200)
+    reason: str | None = Field(default=None, max_length=200)
+
+
+class BrainDumpLLMOutput(BaseModel):
+    # Flat form the AI fills in; extraction_service groups these into the
+    # nested episode_details and custom_fields shapes Flourish expects.
+    episode_status: EpisodeStatus | None = None
+    pain_severity: int | None = Field(default=None, ge=1, le=10)
+    headache_intensity: HeadacheIntensity | None = None
+    with_aura: bool | None = None
+    nausea: bool | None = None
+    vomiting: bool | None = None
+    medications: list[MedicationEntry] = Field(default_factory=list)
+    duration_hours: float | None = Field(default=None, ge=0, le=MAX_DURATION_HOURS)
+    duration_pre_meds_hours: float | None = Field(
+        default=None, ge=0, le=MAX_DURATION_HOURS
+    )
+    duration_post_meds_hours: float | None = Field(
+        default=None, ge=0, le=MAX_DURATION_HOURS
+    )
+    other_symptoms: dict[str, str] = Field(default_factory=dict)
+
+    sleep_hours: float | None = Field(default=None, ge=0, le=24)
+    bedtime: str | None = Field(default=None, max_length=20)
+    sleep_quality: SleepQuality | None = None
+    woke_in_night: bool | None = None
+    night_wakeups: int | None = Field(default=None, ge=0, le=20)
+
+    water_litres: float | None = Field(default=None, ge=0, le=20)
+    exercise_aerobic_mins: int | None = Field(default=None, ge=0, le=600)
+    exercise_anaerobic_mins: int | None = Field(default=None, ge=0, le=600)
+    exercise_intensity: ExerciseIntensity | None = None
+    meals: list[ExtractedMeal] = Field(default_factory=list)
+    day_type: DayType | None = None
+    stress_level: StressLevel | None = None
+    cycle_day: int | None = Field(default=None, ge=1, le=MAX_CYCLE_DAY)
+
+    suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
+
+
+class CheckInExtractionResponse(BaseModel):
+    # Canonical review draft matching POST /api/v1/checkins so the user can
+    # inspect and save it without losing same-day merge or conflict checks.
+    raw_text: str
+    episode_status: EpisodeStatus | None = None
+    pain_severity: int | None = None
+    episode_details: dict[str, Any] = Field(default_factory=dict)
+    sleep_hours: float | None = None
+    cycle_day: int | None = None
+    custom_fields: dict[str, Any] = Field(default_factory=dict)
+    suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
