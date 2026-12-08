@@ -97,7 +97,7 @@ def test_extract_endpoint_returns_review_draft_from_free_text_note(
         "sleep_hours": 5.5,
         "cycle_day": None,
         "custom_fields": {"water_litres": 1.5},
-        "suggested_fields": [],
+        "untracked_factors": [],
     }
 
 

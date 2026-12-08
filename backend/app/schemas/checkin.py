@@ -16,10 +16,23 @@ MAX_DURATION_HOURS = 168
 
 
 class MedicationEntry(BaseModel):
-    category: MedicationCategory
-    name: str | None = Field(default=None, max_length=80)
-    dose: str | None = Field(default=None, max_length=60)
-    responsive: bool | None = None
+    category: MedicationCategory = Field(
+        description="Use 'triptan' for migraine triptans (e.g. sumatriptan, rizatriptan) or 'painkiller' for general painkillers (e.g. ibuprofen, paracetamol)."
+    )
+    name: str | None = Field(
+        default=None,
+        max_length=80,
+        description="Drug name only (e.g. 'Sumatriptan', 'Ibuprofen').",
+    )
+    dose: str | None = Field(
+        default=None,
+        max_length=60,
+        description="Amount taken (e.g. '50mg', '400mg', '2 tablets'); null if not mentioned.",
+    )
+    responsive: bool | None = Field(
+        default=None,
+        description="True if the medication helped, False if it did not help, null if unmentioned.",
+    )
 
 
 class HeadacheDetails(BaseModel):

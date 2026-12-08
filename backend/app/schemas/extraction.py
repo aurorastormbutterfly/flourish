@@ -23,8 +23,8 @@ class ExtractedMeal(BaseModel):
     description: str = Field(min_length=1, max_length=200)
 
 
-class SuggestedCustomField(BaseModel):
-    # Extra triggers or symptoms from free text that do not fit a standard field.
+class UntrackedFactor(BaseModel):
+    # Extra clinically notable triggers, protective habits, or symptoms not covered by standard fields.
     name: str = Field(min_length=1, max_length=60)
     value: str = Field(min_length=1, max_length=200)
     reason: str | None = Field(default=None, max_length=200)
@@ -59,12 +59,23 @@ class EpisodeExtractionFields(BaseModel):
         description="True if vomited or was sick, False if explicitly denied (e.g. 'wasn't sick'), null if unmentioned.",
     )
     medications: list[MedicationEntry] = Field(default_factory=list)
-    duration_hours: float | None = Field(default=None, ge=0, le=MAX_DURATION_HOURS)
+    duration_hours: float | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_DURATION_HOURS,
+        description="Total episode duration in decimal HOURS (convert minutes: 15 mins -> 0.25, 30 mins -> 0.5, 45 mins -> 0.75). Leave null when pre/post-meds durations are provided.",
+    )
     duration_pre_meds_hours: float | None = Field(
-        default=None, ge=0, le=MAX_DURATION_HOURS
+        default=None,
+        ge=0,
+        le=MAX_DURATION_HOURS,
+        description="Duration before taking medication in decimal HOURS (convert minutes: 15 mins -> 0.25, 30 mins -> 0.5, 1 hour -> 1.0).",
     )
     duration_post_meds_hours: float | None = Field(
-        default=None, ge=0, le=MAX_DURATION_HOURS
+        default=None,
+        ge=0,
+        le=MAX_DURATION_HOURS,
+        description="Duration after taking medication until relief in decimal HOURS (convert minutes: 15 mins -> 0.25, 30 mins -> 0.5, 2 hours -> 2.0).",
     )
     other_symptoms: dict[str, str] = Field(
         default_factory=dict,
@@ -92,7 +103,7 @@ class DailyHabitExtractionFields(BaseModel):
 class FreeTextLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
     # Combines both halves into one flat JSON Schema for the AI while keeping
     # episode fields and daily habit fields cleanly separated in Python.
-    suggested_fields: list[SuggestedCustomField] = Field(
+    untracked_factors: list[UntrackedFactor] = Field(
         default_factory=list,
         description="Optional list of potentially clinically significant untracked migraine triggers, protective habits, or symptoms NOT covered by any standard field above (e.g. caffeine, barometric pressure, skipped meal). Leave empty [] on ordinary notes.",
     )
@@ -119,4 +130,4 @@ class CheckInExtractionResponse(BaseModel):
     sleep_hours: float | None = None
     cycle_day: int | None = None
     custom_fields: dict[str, Any] = Field(default_factory=dict)
-    suggested_fields: list[SuggestedCustomField] = Field(default_factory=list)
+    untracked_factors: list[UntrackedFactor] = Field(default_factory=list)

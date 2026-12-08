@@ -2,7 +2,7 @@ from app.schemas.checkin import MedicationEntry
 from app.schemas.extraction import (
     ExtractedMeal,
     FreeTextLLMOutput,
-    SuggestedCustomField,
+    UntrackedFactor,
 )
 from app.services.extraction_service import extract_checkin_from_text
 
@@ -85,6 +85,7 @@ def test_extract_checkin_maps_migraine_medications_and_durations() -> None:
                     responsive=True,
                 )
             ],
+            duration_hours=3.5,
             duration_pre_meds_hours=1.5,
             duration_post_meds_hours=2.0,
         )
@@ -238,11 +239,11 @@ def test_extract_checkin_maps_meals_and_calculates_meals_count() -> None:
     }
 
 
-def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
+def test_extract_checkin_passes_through_untracked_factors() -> None:
     fake_provider = FakeLLMProvider(
         FreeTextLLMOutput(
-            suggested_fields=[
-                SuggestedCustomField(
+            untracked_factors=[
+                UntrackedFactor(
                     name="caffeine_cups",
                     value="3",
                     reason="Mentioned 3 coffees",
@@ -253,8 +254,8 @@ def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
 
     draft = extract_checkin_from_text("Had 3 coffees before noon.", fake_provider)
 
-    assert draft.suggested_fields == [
-        SuggestedCustomField(
+    assert draft.untracked_factors == [
+        UntrackedFactor(
             name="caffeine_cups",
             value="3",
             reason="Mentioned 3 coffees",
@@ -262,7 +263,7 @@ def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
     ]
 
 
-def test_extract_checkin_strips_placeholder_values_from_other_symptoms_and_suggested_fields() -> (
+def test_extract_checkin_strips_placeholder_values_from_other_symptoms_and_untracked_factors() -> (
     None
 ):
     fake_provider = FakeLLMProvider(
@@ -273,11 +274,11 @@ def test_extract_checkin_strips_placeholder_values_from_other_symptoms_and_sugge
                 "light_sensitivity": "severe",
                 "extra": "n/a",
             },
-            suggested_fields=[
-                SuggestedCustomField(name="weather", value="None"),
-                SuggestedCustomField(name="screen_time", value="null"),
-                SuggestedCustomField(name="extra", value="unknown"),
-                SuggestedCustomField(
+            untracked_factors=[
+                UntrackedFactor(name="weather", value="None"),
+                UntrackedFactor(name="screen_time", value="null"),
+                UntrackedFactor(name="extra", value="unknown"),
+                UntrackedFactor(
                     name="caffeine_cups",
                     value="3",
                     reason="Mentioned 3 coffees",
@@ -294,8 +295,8 @@ def test_extract_checkin_strips_placeholder_values_from_other_symptoms_and_sugge
     assert draft.episode_details == {
         "other_symptoms": {"light_sensitivity": "severe"},
     }
-    assert draft.suggested_fields == [
-        SuggestedCustomField(
+    assert draft.untracked_factors == [
+        UntrackedFactor(
             name="caffeine_cups",
             value="3",
             reason="Mentioned 3 coffees",
@@ -314,3 +315,53 @@ def test_extract_checkin_omits_other_symptoms_when_only_placeholders_returned() 
     draft = extract_checkin_from_text("Had a migraine today.", fake_provider)
 
     assert draft.episode_details == {}
+
+
+def test_extract_checkin_infers_migraine_when_model_omits_status_but_extracts_migraine_fields() -> (
+    None
+):
+    fake_provider = FakeLLMProvider(
+        FreeTextLLMOutput(
+            episode_status=None,
+            pain_severity=7,
+            nausea=True,
+            medications=[
+                MedicationEntry(
+                    category="triptan",
+                    name="Sumatriptan",
+                    dose="50mg",
+                )
+            ],
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "add migraine today's 7/10 pain with nausea took so much trip tan 50 mg",
+        fake_provider,
+    )
+
+    assert draft.episode_status == "migraine"
+    assert draft.pain_severity == 7
+    assert draft.episode_details["nausea"] is True
+    assert draft.episode_details["medication_taken"] is True
+
+
+def test_extract_checkin_rounds_extracted_floats_to_two_decimal_places() -> None:
+    fake_provider = FakeLLMProvider(
+        FreeTextLLMOutput(
+            episode_status="migraine",
+            duration_pre_meds_hours=1.3333333,
+            duration_post_meds_hours=0.1666666,
+            sleep_hours=5.8333333,
+            water_litres=1.6666666,
+        )
+    )
+
+    draft = extract_checkin_from_text("Migraine with poor sleep.", fake_provider)
+
+    assert draft.episode_details == {
+        "duration_pre_meds_hours": 1.33,
+        "duration_post_meds_hours": 0.17,
+    }
+    assert draft.sleep_hours == 5.83
+    assert draft.custom_fields == {"water_litres": 1.67}
