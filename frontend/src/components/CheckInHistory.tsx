@@ -9,10 +9,52 @@ import {
 } from "@/lib/checkins";
 import styles from "./CheckInHistory.module.scss";
 
+type HistoryFilter = "today" | "week" | "month" | "all";
+
+const HISTORY_FILTERS: ReadonlyArray<{ id: HistoryFilter; label: string }> = [
+  { id: "today", label: "Today" },
+  { id: "week", label: "This week" },
+  { id: "month", label: "This month" },
+  { id: "all", label: "All" },
+];
+
+function isSameCalendarDay(first: Date, second: Date): boolean {
+  return (
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate()
+  );
+}
+
+function matchesHistoryFilter(
+  isoString: string,
+  filter: HistoryFilter,
+  now: Date,
+): boolean {
+  if (filter === "all") {
+    return true;
+  }
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+  if (filter === "today") {
+    return isSameCalendarDay(parsed, now);
+  }
+  const diffDays = (now.getTime() - parsed.getTime()) / (1000 * 60 * 60 * 24);
+  if (filter === "week") {
+    return diffDays <= 7;
+  }
+  return diffDays <= 31;
+}
+
 interface CheckInHistoryProps {
   items: CheckInRecord[];
   isLoading: boolean;
   onDelete: (checkinId: string) => Promise<void>;
+  heading?: string;
+  emptyMessage?: string;
+  showFilters?: boolean;
 }
 
 interface LoggedMeal {
@@ -143,8 +185,12 @@ export function CheckInHistory({
   items,
   isLoading,
   onDelete,
+  heading = "Recent check-ins",
+  emptyMessage = "No check-ins logged yet. Use the form above to record your first entry.",
+  showFilters = false,
 }: CheckInHistoryProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<HistoryFilter>("all");
 
   async function handleDelete(checkinId: string) {
     setDeletingId(checkinId);
@@ -155,23 +201,57 @@ export function CheckInHistory({
     }
   }
 
+  const now = new Date();
+  const visibleItems = showFilters
+    ? items.filter((item) =>
+        matchesHistoryFilter(item.recorded_at, activeFilter, now),
+      )
+    : items;
+
   return (
     <section className={styles.section} aria-labelledby="history-heading">
-      <h2 id="history-heading" className={styles.heading}>
-        Recent check-ins
-      </h2>
+      <div className={styles.headerRow}>
+        <h2 id="history-heading" className={styles.heading}>
+          {heading}
+        </h2>
+
+        {showFilters && (
+          <div
+            className={styles.filterGroup}
+            role="group"
+            aria-label="Filter check-in history"
+          >
+            {HISTORY_FILTERS.map((filterOption) => {
+              const isSelected = activeFilter === filterOption.id;
+              return (
+                <button
+                  key={filterOption.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`${styles.filterButton} ${isSelected ? styles.filterButtonActive : ""}`}
+                  onClick={() => setActiveFilter(filterOption.id)}
+                >
+                  {filterOption.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {isLoading ? (
         <p className={styles.empty} role="status">
           Loading your check-ins...
         </p>
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <p className={styles.empty}>
-          No check-ins logged yet. Use the form above to record your first entry.
+          {showFilters && items.length > 0
+            ? "No check-ins in this time range."
+            : emptyMessage}
         </p>
       ) : (
         <ul className={styles.list}>
-          {items.map((checkin) => {
+          {visibleItems.map((checkin) => {
             const statusLabel = formatStatusLabel(checkin);
             const badgeClass =
               checkin.episode_status === null

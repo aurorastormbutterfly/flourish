@@ -18,10 +18,24 @@ import {
 import { findTodayMeals } from "@/lib/meals";
 import styles from "./DashboardShell.module.scss";
 
+type WorkspaceTab = "checkin" | "dashboard";
+
+function isTodayRecord(isoString: string, now: Date): boolean {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+  return (
+    parsed.getFullYear() === now.getFullYear() &&
+    parsed.getMonth() === now.getMonth() &&
+    parsed.getDate() === now.getDate()
+  );
+}
+
 export function DashboardShell() {
   const router = useRouter();
-  const { status, user, accessToken, logout } = useAuth();
-  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { status, user, accessToken } = useAuth();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("checkin");
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
   const [suggestedCycleDay, setSuggestedCycleDay] = useState<number | null>(
     null,
@@ -99,12 +113,6 @@ export function DashboardShell() {
     await loadCheckIns(accessToken);
   }
 
-  async function handleSignOut() {
-    setIsSigningOut(true);
-    await logout();
-    router.replace("/login");
-  }
-
   if (status === "loading") {
     return (
       <main id="main-content" tabIndex={-1} className={styles.main}>
@@ -126,6 +134,10 @@ export function DashboardShell() {
   }
 
   const displayName = user.full_name ?? user.email;
+  const now = new Date();
+  const todayCheckIns = checkIns.filter((item) =>
+    isTodayRecord(item.recorded_at, now),
+  );
 
   return (
     <main id="main-content" tabIndex={-1} className={styles.main}>
@@ -136,36 +148,64 @@ export function DashboardShell() {
           </h1>
           <p className={styles.email}>{user.email}</p>
         </div>
-
-        <button
-          type="button"
-          className={styles.signOutButton}
-          onClick={handleSignOut}
-          disabled={isSigningOut}
-          aria-busy={isSigningOut}
-        >
-          {isSigningOut ? "Signing out..." : "Sign out"}
-        </button>
       </section>
 
-      <CheckInForm
-        suggestedCycleDay={suggestedCycleDay}
-        todayMeals={findTodayMeals(checkIns)}
-        onExtractNote={handleExtractNote}
-        onSubmitCheckIn={handleCreateCheckIn}
-      />
+      <div className={styles.workspaceLayout}>
+        <nav className={styles.sidebar} aria-label="Workspace sections">
+          <button
+            type="button"
+            aria-current={activeTab === "checkin" ? "page" : undefined}
+            className={`${styles.navButton} ${activeTab === "checkin" ? styles.navButtonActive : ""}`}
+            onClick={() => setActiveTab("checkin")}
+          >
+            Check in
+          </button>
+          <button
+            type="button"
+            aria-current={activeTab === "dashboard" ? "page" : undefined}
+            className={`${styles.navButton} ${activeTab === "dashboard" ? styles.navButtonActive : ""}`}
+            onClick={() => setActiveTab("dashboard")}
+          >
+            Dashboard
+          </button>
+        </nav>
 
-      {loadError !== null && (
-        <div className={styles.card} role="alert">
-          {loadError}
+        <div className={styles.content}>
+          {loadError !== null && (
+            <div className={styles.card} role="alert">
+              {loadError}
+            </div>
+          )}
+
+          {activeTab === "checkin" ? (
+            <>
+              <CheckInForm
+                suggestedCycleDay={suggestedCycleDay}
+                todayMeals={findTodayMeals(checkIns)}
+                onExtractNote={handleExtractNote}
+                onSubmitCheckIn={handleCreateCheckIn}
+              />
+
+              <CheckInHistory
+                heading="Today's log"
+                emptyMessage="Nothing logged yet today. Add a quick update above or tap a section."
+                items={todayCheckIns}
+                isLoading={isLoadingCheckIns}
+                onDelete={handleDeleteCheckIn}
+              />
+            </>
+          ) : (
+            <CheckInHistory
+              heading="Check-in history"
+              emptyMessage="No check-ins logged yet."
+              items={checkIns}
+              isLoading={isLoadingCheckIns}
+              showFilters
+              onDelete={handleDeleteCheckIn}
+            />
+          )}
         </div>
-      )}
-
-      <CheckInHistory
-        items={checkIns}
-        isLoading={isLoadingCheckIns}
-        onDelete={handleDeleteCheckIn}
-      />
+      </div>
     </main>
   );
 }

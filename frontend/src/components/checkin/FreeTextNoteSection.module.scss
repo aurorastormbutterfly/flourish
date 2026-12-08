@@ -17,6 +17,18 @@
   gap: tokens.$space-3;
 }
 
+.dictateButton {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-2;
+}
+
+.micIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
 .dictateActive {
   border-color: tokens.$colour-accent;
   background-color: tokens.$colour-accent;

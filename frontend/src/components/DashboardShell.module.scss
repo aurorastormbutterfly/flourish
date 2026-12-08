@@ -2,7 +2,7 @@
 @use "../styles/mixins" as mixins;
 
 .main {
-  max-width: 44rem;
+  max-width: 60rem;
   margin: 0 auto;
   padding: tokens.$space-6 tokens.$space-4;
   display: flex;
@@ -49,26 +49,65 @@
   color: tokens.$colour-text-muted;
 }
 
-.signOutButton {
+.workspaceLayout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: tokens.$space-5;
+  align-items: start;
+
+  @include mixins.respond-md {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: tokens.$space-6;
+  }
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: tokens.$space-2;
+
+  @include mixins.respond-md {
+    flex-direction: column;
+    position: sticky;
+    top: tokens.$space-6;
+  }
+}
+
+.navButton {
   @include mixins.focus-ring;
   min-height: tokens.$touch-target-min;
   padding: tokens.$space-2 tokens.$space-4;
   border: 1.5px solid tokens.$colour-border-strong;
-  border-radius: tokens.$radius-sm;
+  border-radius: tokens.$radius-md;
   background-color: tokens.$colour-surface;
   color: tokens.$colour-text;
   font-size: 0.9375rem;
   font-weight: 600;
+  text-align: left;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover {
     border-color: tokens.$colour-accent;
   }
+}
 
-  &:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
+.navButtonActive {
+  border-color: tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+
+  &:hover {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
   }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-6;
+  min-width: 0;
 }
 
 .card {
@@ -76,14 +115,4 @@
   display: flex;
   flex-direction: column;
   gap: tokens.$space-3;
-}
-
-.cardHeading {
-  font-size: 1.125rem;
-  color: tokens.$colour-text;
-}
-
-.cardBody {
-  font-size: 0.9375rem;
-  color: tokens.$colour-text-muted;
 }

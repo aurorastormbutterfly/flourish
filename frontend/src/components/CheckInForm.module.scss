@@ -211,3 +211,58 @@
   gap: tokens.$space-1;
   font-size: 0.9375rem;
 }
+
+.manualPicker {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-2;
+}
+
+.manualPickerLabel {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: tokens.$colour-text-muted;
+}
+
+.sectionChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$space-2;
+}
+
+.sectionChip {
+  @include mixins.focus-ring;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-pill;
+  background-color: tokens.$colour-bg;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: tokens.$colour-accent;
+  }
+}
+
+.sectionChipActive {
+  border-color: tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+
+  &:hover {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
+  }
+}
+
+.manualPanel {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-4;
+  padding-top: tokens.$space-4;
+  border-top: 1px solid tokens.$colour-border;
+}

@@ -7,7 +7,7 @@
 }
 
 .headerInner {
-  max-width: 44rem;
+  max-width: 60rem;
   margin: 0 auto;
   padding: tokens.$space-3 tokens.$space-4;
   display: flex;
@@ -71,5 +71,27 @@
     color: tokens.$colour-accent;
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+}
+
+.signOutButton {
+  @include mixins.focus-ring;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2 tokens.$space-4;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: tokens.$colour-accent;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
   }
 }

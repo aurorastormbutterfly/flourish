@@ -3,7 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { CheckInDialogs } from "@/components/checkin/CheckInDialogs";
-import { DailyLogSection } from "@/components/checkin/DailyLogSection";
+import {
+  DailyLogSection,
+  type DailyLogGroupId,
+} from "@/components/checkin/DailyLogSection";
 import { EpisodeDetailsSection } from "@/components/checkin/EpisodeDetailsSection";
 import { ExtractionReviewDialog } from "@/components/checkin/ExtractionReviewDialog";
 import { FreeTextNoteSection } from "@/components/checkin/FreeTextNoteSection";
@@ -35,6 +38,19 @@ import {
 } from "@/lib/meals";
 import styles from "./CheckInForm.module.scss";
 
+type ManualSectionId = "symptoms" | DailyLogGroupId;
+
+const MANUAL_SECTION_OPTIONS: ReadonlyArray<{
+  id: ManualSectionId;
+  label: string;
+}> = [
+  { id: "symptoms", label: "Symptoms" },
+  { id: "sleep", label: "Sleep" },
+  { id: "movement_hydration", label: "Movement & hydration" },
+  { id: "meals", label: "Meals" },
+  { id: "day_cycle", label: "Day & cycle" },
+];
+
 interface CheckInFormProps {
   suggestedCycleDay: number | null;
   todayMeals?: LoggedMeal[];
@@ -48,6 +64,8 @@ export function CheckInForm({
   onExtractNote,
   onSubmitCheckIn,
 }: CheckInFormProps) {
+  const [activeManualSection, setActiveManualSection] =
+    useState<ManualSectionId | null>(null);
   const [episodeDraft, setEpisodeDraft] = useState<EpisodeDraft>(
     createInitialEpisodeDraft,
   );
@@ -167,6 +185,7 @@ export function CheckInForm({
           ...createInitialDailyLogDraft(suggestedCycleDay),
           cycleDay: current.cycleDay,
         }));
+        setActiveManualSection(null);
       }
       setSuccessMessage("Check-in saved.");
     } catch (error) {
@@ -370,45 +389,84 @@ export function CheckInForm({
           />
         )}
 
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>How is your head today?</legend>
-          <div className={styles.choiceGrid}>
-            {HEAD_STATUS_OPTIONS.map((option) => {
-              const isSelected = episodeDraft.status === option.value;
+        <div className={styles.manualPicker}>
+          <p className={styles.manualPickerLabel}>Or log a section manually</p>
+          <div
+            className={styles.sectionChips}
+            role="group"
+            aria-label="Manual log sections"
+          >
+            {MANUAL_SECTION_OPTIONS.map((section) => {
+              const isOpen = activeManualSection === section.id;
               return (
                 <button
-                  key={option.value}
+                  key={section.id}
                   type="button"
-                  aria-pressed={isSelected}
-                  className={`${styles.choiceButton} ${isSelected ? styles.choiceButtonActive : ""}`}
-                  onClick={() => handleToggleStatus(option.value)}
+                  aria-pressed={isOpen}
+                  className={`${styles.sectionChip} ${isOpen ? styles.sectionChipActive : ""}`}
+                  onClick={() =>
+                    setActiveManualSection((current) =>
+                      current === section.id ? null : section.id,
+                    )
+                  }
                 >
-                  {option.label}
+                  {section.label}
                 </button>
               );
             })}
           </div>
-        </fieldset>
+        </div>
 
-        <EpisodeDetailsSection
-          draft={episodeDraft}
-          onChange={updateEpisodeDraft}
-        />
+        {activeManualSection !== null && (
+          <div className={styles.manualPanel}>
+            {activeManualSection === "symptoms" ? (
+              <>
+                <fieldset className={styles.fieldset}>
+                  <legend className={styles.legend}>
+                    How is your head today?
+                  </legend>
+                  <div className={styles.choiceGrid}>
+                    {HEAD_STATUS_OPTIONS.map((option) => {
+                      const isSelected = episodeDraft.status === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          aria-pressed={isSelected}
+                          className={`${styles.choiceButton} ${isSelected ? styles.choiceButtonActive : ""}`}
+                          onClick={() => handleToggleStatus(option.value)}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-        <DailyLogSection
-          draft={dailyLogDraft}
-          todayMeals={todayMeals}
-          onChange={updateDailyLogDraft}
-        />
+                <EpisodeDetailsSection
+                  draft={episodeDraft}
+                  onChange={updateEpisodeDraft}
+                />
+              </>
+            ) : (
+              <DailyLogSection
+                draft={dailyLogDraft}
+                todayMeals={todayMeals}
+                activeGroup={activeManualSection}
+                onChange={updateDailyLogDraft}
+              />
+            )}
 
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
-        >
-          {isSubmitting ? "Saving..." : "Save check-in"}
-        </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? "Saving..." : "Save check-in"}
+            </Button>
+          </div>
+        )}
       </form>
     </section>
   );

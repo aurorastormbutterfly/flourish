@@ -14,6 +14,26 @@ interface FreeTextNoteSectionProps {
   onExtract: () => void;
 }
 
+function MicrophoneIcon() {
+  return (
+    <svg
+      className={styles.micIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="17" x2="12" y2="22" />
+      <line x1="8" y1="22" x2="16" y2="22" />
+    </svg>
+  );
+}
+
 export function FreeTextNoteSection({
   noteText,
   isExtracting,
@@ -53,9 +73,9 @@ export function FreeTextNoteSection({
     <div className={styles.section}>
       <TextareaField
         id="free-text-note"
-        label="Describe your day in your own words"
-        hint="Type or dictate a quick note and review only the details Flourish picks up before saving."
-        placeholder="e.g. Bad migraine today, 7 out of 10 pain with nausea, 5.5 hours sleep, took sumatriptan 50mg..."
+        label="Quick update"
+        hint="Type or dictate anything as it happens, like a meal, run, sleep, or symptoms."
+        placeholder="e.g. Just had porridge for breakfast, or 40 min moderate run, or migraine 7/10 with nausea..."
         value={noteText}
         disabled={isExtracting}
         onChange={onNoteChange}
@@ -64,12 +84,12 @@ export function FreeTextNoteSection({
       <div className={styles.actions}>
         <Button
           type="button"
-          variant="secondary"
+          variant="primary"
           onClick={handleExtractClick}
           disabled={isExtracting || !noteText.trim()}
           aria-busy={isExtracting}
         >
-          {isExtracting ? "Extracting..." : "Extract details"}
+          {isExtracting ? "Reviewing..." : "Review & log"}
         </Button>
 
         {isDictationSupported && (
@@ -77,18 +97,20 @@ export function FreeTextNoteSection({
             type="button"
             variant="secondary"
             aria-pressed={isListening}
-            className={isListening ? styles.dictateActive : undefined}
+            aria-label={isListening ? "Stop dictating" : "Dictate note"}
+            className={`${styles.dictateButton} ${isListening ? styles.dictateActive : ""}`}
             disabled={isExtracting}
             onClick={toggleListening}
           >
-            {isListening ? "Stop dictating" : "Dictate note"}
+            <MicrophoneIcon />
+            <span>{isListening ? "Stop" : "Dictate"}</span>
           </Button>
         )}
 
         {isListening && (
           <p className={styles.listeningHint} aria-live="polite">
-            Listening... click Stop dictating or say &ldquo;stop dictating&rdquo;
-            when finished.
+            Listening... tap Stop or say &ldquo;stop dictating&rdquo; when
+            finished.
           </p>
         )}
       </div>

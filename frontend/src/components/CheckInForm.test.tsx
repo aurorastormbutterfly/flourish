@@ -8,12 +8,17 @@ import {
 } from "@/lib/checkins";
 import { CheckInForm } from "./CheckInForm";
 
+function openSection(sectionLabel: string) {
+  fireEvent.click(screen.getByRole("button", { name: sectionLabel }));
+}
+
 describe("CheckInForm", () => {
   it("blocks empty submissions when no data points are entered", async () => {
     const onSubmit = vi.fn();
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Sleep");
     fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -27,6 +32,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Sleep");
     fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
       target: { value: "7.5" },
     });
@@ -50,11 +56,20 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={14} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Day & cycle");
     expect(screen.getByText("Daily log")).toBeInTheDocument();
     expect(screen.getByLabelText("Cycle day")).toHaveValue(14);
+    fireEvent.change(screen.getByLabelText(/day type/i), {
+      target: { value: "work_day" },
+    });
+    fireEvent.change(screen.getByLabelText(/stress level/i), {
+      target: { value: "high" },
+    });
 
+    openSection("Symptoms");
     fireEvent.click(screen.getByRole("button", { name: /^crystal clear$/i }));
 
+    openSection("Sleep");
     fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
       target: { value: "6.5" },
     });
@@ -69,6 +84,7 @@ describe("CheckInForm", () => {
       target: { value: "2" },
     });
 
+    openSection("Movement & hydration");
     fireEvent.change(screen.getByLabelText(/water \/ fluids \(litres\)/i), {
       target: { value: "2" },
     });
@@ -85,6 +101,7 @@ describe("CheckInForm", () => {
       target: { value: "moderate" },
     });
 
+    openSection("Meals");
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
     expect(screen.queryByLabelText(/update existing meal/i)).toBeNull();
     fireEvent.change(screen.getByLabelText(/meal type/i), {
@@ -95,13 +112,6 @@ describe("CheckInForm", () => {
     });
     fireEvent.change(screen.getByLabelText(/food eaten/i), {
       target: { value: "Porridge and berries" },
-    });
-
-    fireEvent.change(screen.getByLabelText(/day type/i), {
-      target: { value: "work_day" },
-    });
-    fireEvent.change(screen.getByLabelText(/stress level/i), {
-      target: { value: "high" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: /save check-in/i }));
@@ -160,6 +170,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Sleep");
     fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
       target: { value: "6.5" },
     });
@@ -202,6 +213,7 @@ describe("CheckInForm", () => {
       />,
     );
 
+    openSection("Meals");
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
     fireEvent.change(screen.getByLabelText(/food eaten/i), {
       target: { value: "Orange juice" },
@@ -246,6 +258,7 @@ describe("CheckInForm", () => {
       />,
     );
 
+    openSection("Meals");
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
     fireEvent.click(screen.getByLabelText(/update existing meal/i));
     expect(screen.getByLabelText(/which meal/i)).toHaveValue("0");
@@ -297,10 +310,12 @@ describe("CheckInForm", () => {
       />,
     );
 
+    openSection("Sleep");
     fireEvent.change(screen.getByLabelText(/sleep \(hours\)/i), {
       target: { value: "6.5" },
     });
 
+    openSection("Meals");
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
     fireEvent.click(screen.getByRole("button", { name: /\+ log meal/i }));
 
@@ -360,6 +375,7 @@ describe("CheckInForm", () => {
   it("resets cycle day to 1 when clicking Started period", () => {
     render(<CheckInForm suggestedCycleDay={27} onSubmitCheckIn={vi.fn()} />);
 
+    openSection("Day & cycle");
     const cycleInput = screen.getByLabelText("Cycle day");
     expect(cycleInput).toHaveValue(27);
 
@@ -374,6 +390,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Symptoms");
     fireEvent.click(screen.getByRole("button", { name: /^migraine$/i }));
 
     fireEvent.change(screen.getByLabelText(/pain severity/i), {
@@ -447,6 +464,7 @@ describe("CheckInForm", () => {
 
     render(<CheckInForm suggestedCycleDay={null} onSubmitCheckIn={onSubmit} />);
 
+    openSection("Symptoms");
     fireEvent.click(screen.getByRole("button", { name: /^headache$/i }));
     fireEvent.click(screen.getByLabelText(/^severe$/i));
     fireEvent.click(screen.getByLabelText(/medication taken/i));
@@ -528,13 +546,10 @@ describe("CheckInForm", () => {
         screen.queryByRole("button", { name: /dictate note/i }),
       ).toBeNull();
 
-      fireEvent.change(
-        screen.getByLabelText(/describe your day in your own words/i),
-        { target: { value: extractedDraft.raw_text } },
-      );
-      fireEvent.click(
-        screen.getByRole("button", { name: /extract details/i }),
-      );
+      fireEvent.change(screen.getByLabelText(/quick update/i), {
+        target: { value: extractedDraft.raw_text },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /review & log/i }));
 
       expect(onExtract).toHaveBeenCalledWith(extractedDraft.raw_text);
 
@@ -621,11 +636,9 @@ describe("CheckInForm", () => {
         />,
       );
 
-      const noteInput = screen.getByLabelText(
-        /describe your day in your own words/i,
-      );
+      const noteInput = screen.getByLabelText(/quick update/i);
       fireEvent.change(noteInput, { target: { value: extractedDraft.raw_text } });
-      fireEvent.click(screen.getByRole("button", { name: /extract details/i }));
+      fireEvent.click(screen.getByRole("button", { name: /review & log/i }));
 
       const reviewDialog = await screen.findByRole("dialog", {
         name: /review extracted details/i,
@@ -657,13 +670,10 @@ describe("CheckInForm", () => {
         />,
       );
 
-      fireEvent.change(
-        screen.getByLabelText(/describe your day in your own words/i),
-        { target: { value: "Thumping migraine all morning." } },
-      );
-      fireEvent.click(
-        screen.getByRole("button", { name: /extract details/i }),
-      );
+      fireEvent.change(screen.getByLabelText(/quick update/i), {
+        target: { value: "Thumping migraine all morning." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /review & log/i }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         /ai extraction service is currently unavailable/i,
@@ -742,9 +752,9 @@ describe("CheckInForm", () => {
 
       expect(activeInstance.stop).toHaveBeenCalledTimes(1);
       await waitFor(() => {
-        expect(
-          screen.getByLabelText(/describe your day in your own words/i),
-        ).toHaveValue("Bad migraine after poor sleep took sumatriptan 50mg");
+        expect(screen.getByLabelText(/quick update/i)).toHaveValue(
+          "Bad migraine after poor sleep took sumatriptan 50mg",
+        );
       });
     });
   });

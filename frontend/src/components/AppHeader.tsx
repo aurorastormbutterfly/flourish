@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
@@ -14,56 +15,69 @@ interface AppHeaderProps {
 
 export function AppHeader({ initialTheme }: AppHeaderProps) {
   const pathname = usePathname();
-  const { status } = useAuth();
+  const router = useRouter();
+  const { status, logout } = useAuth();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    try {
+      await logout();
+      router.replace("/login");
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
-        <Link href="/" className={styles.brand}>
+        <Link
+          href={status === "authenticated" ? "/dashboard" : "/"}
+          className={styles.brand}
+        >
           Flourish
         </Link>
 
         <div className={styles.actions}>
-          <nav aria-label="Primary">
-            <ul className={styles.navList}>
-              {status === "authenticated" ? (
+          {status !== "authenticated" && (
+            <nav aria-label="Primary">
+              <ul className={styles.navList}>
                 <li>
                   <Link
-                    href="/dashboard"
+                    href="/login"
                     className={styles.navLink}
-                    aria-current={pathname === "/dashboard" ? "page" : undefined}
+                    aria-current={pathname === "/login" ? "page" : undefined}
                   >
-                    Dashboard
+                    Sign in
                   </Link>
                 </li>
-              ) : (
-                <>
-                  <li>
-                    <Link
-                      href="/login"
-                      className={styles.navLink}
-                      aria-current={pathname === "/login" ? "page" : undefined}
-                    >
-                      Sign in
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/register"
-                      className={styles.navLink}
-                      aria-current={
-                        pathname === "/register" ? "page" : undefined
-                      }
-                    >
-                      Create account
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
-          </nav>
+                <li>
+                  <Link
+                    href="/register"
+                    className={styles.navLink}
+                    aria-current={pathname === "/register" ? "page" : undefined}
+                  >
+                    Create account
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          )}
 
           <ThemeToggle initialTheme={initialTheme} />
+
+          {status === "authenticated" && (
+            <button
+              type="button"
+              className={styles.signOutButton}
+              onClick={() => void handleSignOut()}
+              disabled={isSigningOut}
+              aria-busy={isSigningOut}
+            >
+              {isSigningOut ? "Signing out..." : "Sign out"}
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -37,7 +37,7 @@ describe("DashboardShell", () => {
     });
   });
 
-  it("restores the session, loads check-ins, and signs out cleanly", async () => {
+  it("restores the session, shows today's log by default, and switches to dashboard history", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -90,8 +90,7 @@ describe("DashboardShell", () => {
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      );
 
     render(
       <AuthProvider>
@@ -102,15 +101,18 @@ describe("DashboardShell", () => {
     expect(
       await screen.findByRole("heading", { name: /welcome, test user/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /today's log/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^dashboard$/i }));
+
     expect(await screen.findByText("Migraine (7/10)")).toBeInTheDocument();
     expect(screen.getByText(/with aura/i)).toBeInTheDocument();
     expect(screen.getByText(/sumatriptan 50mg helped/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
-
-    await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/login");
-    });
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(
+      screen.getByRole("button", { name: /^this week$/i }),
+    ).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

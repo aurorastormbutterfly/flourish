@@ -28,8 +28,19 @@ export class DashboardPage {
 
   constructor(private readonly page: Page) {
     this.checkInSection = page.getByRole("region", { name: "Log a check-in" });
-    this.historySection = page.getByRole("region", { name: "Recent check-ins" });
+    this.historySection = page.getByRole("region", { name: "Today's log" });
     this.historyCards = this.historySection.locator(":scope > ul > li");
+  }
+
+  async openManualSection(sectionLabel: string): Promise<void> {
+    const chip = this.checkInSection.getByRole("button", {
+      name: sectionLabel,
+      exact: true,
+    });
+    const isPressed = await chip.getAttribute("aria-pressed");
+    if (isPressed !== "true") {
+      await chip.click();
+    }
   }
 
   async goto(): Promise<void> {
@@ -55,22 +66,27 @@ export class DashboardPage {
   }
 
   async fillSleepHours(hours: string): Promise<void> {
+    await this.openManualSection("Sleep");
     await this.checkInSection.getByLabel("Sleep (hours)").fill(hours);
   }
 
   async fillBedtime(time: string): Promise<void> {
+    await this.openManualSection("Sleep");
     await this.checkInSection.getByLabel("Bedtime (approx.)").fill(time);
   }
 
   async fillWaterLitres(litres: string): Promise<void> {
+    await this.openManualSection("Movement & hydration");
     await this.checkInSection.getByLabel("Water / fluids (litres)").fill(litres);
   }
 
   async selectStressLevel(level: StressLevelOption): Promise<void> {
+    await this.openManualSection("Day & cycle");
     await this.checkInSection.getByLabel("Stress level").selectOption(level);
   }
 
   async addNewMeal(input: NewMealInput): Promise<void> {
+    await this.openManualSection("Meals");
     await this.checkInSection
       .getByRole("button", { name: "+ Log meal" })
       .click();
@@ -88,6 +104,7 @@ export class DashboardPage {
     const targetMealIndex = input.targetMealIndex ?? 0;
     const updateMode = input.updateMode ?? "add";
 
+    await this.openManualSection("Meals");
     await this.checkInSection
       .getByRole("button", { name: "+ Log meal" })
       .click();
@@ -172,7 +189,7 @@ export class DashboardPage {
 
   async expectEmptyHistory(): Promise<void> {
     await expect(
-      this.historySection.getByText(/No check-ins logged yet\./i),
+      this.historySection.getByText(/Nothing logged yet today\./i),
     ).toBeVisible();
   }
 }
