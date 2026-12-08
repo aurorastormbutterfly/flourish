@@ -33,4 +33,6 @@ If you would like to look under the hood or run the project yourself, start here
 
 - [Architecture overview and diagrams](docs/architecture.md)
 - [Data model and storage design](docs/data-model.md)
+- [AI free-text extraction deep dive](docs/ai-extraction.md)
+- [AI evaluations and remediation workflow](docs/ai-evals.md)
 - [Running Flourish locally](docs/local-development.md)
