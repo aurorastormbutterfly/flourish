@@ -11,7 +11,6 @@
   margin: 0 auto;
   padding: tokens.$space-3 tokens.$space-4;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: tokens.$space-3;
@@ -23,9 +22,8 @@
 
 .brand {
   @include mixins.focus-ring;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
   color: tokens.$colour-accent;
   text-decoration: none;
   border-radius: tokens.$radius-sm;
@@ -35,9 +33,8 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: tokens.$space-3;
+  gap: tokens.$space-2;
 }
 
 .navList {
@@ -46,7 +43,7 @@
   padding: 0;
   display: flex;
   align-items: center;
-  gap: tokens.$space-3;
+  gap: tokens.$space-2;
 }
 
 .navLink {
@@ -74,16 +71,93 @@
   }
 }
 
+.settingsMenu {
+  position: relative;
+}
+
+.cogButton {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: tokens.$touch-target-min;
+  min-height: tokens.$touch-target-min;
+  padding: tokens.$space-2;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-pill;
+  background-color: tokens.$colour-surface;
+  color: tokens.$colour-text;
+  cursor: pointer;
+
+  &:hover {
+    border-color: tokens.$colour-accent;
+    color: tokens.$colour-accent;
+  }
+}
+
+.cogButtonOpen {
+  border-color: tokens.$colour-accent;
+  background-color: tokens.$colour-accent-soft;
+  color: tokens.$colour-accent;
+}
+
+.cogIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: block;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + #{tokens.$space-2});
+  right: 0;
+  z-index: 150;
+  min-width: 13.5rem;
+  padding: tokens.$space-3;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-md;
+  background-color: tokens.$colour-surface;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.popoverRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: tokens.$space-3;
+}
+
+.popoverLabel {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: tokens.$colour-text;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid tokens.$colour-border;
+  margin: 0;
+}
+
 .signOutButton {
   @include mixins.focus-ring;
+  width: 100%;
   min-height: tokens.$touch-target-min;
-  padding: tokens.$space-2 tokens.$space-4;
+  padding: tokens.$space-2 tokens.$space-3;
   border: 1.5px solid tokens.$colour-border-strong;
   border-radius: tokens.$radius-sm;
-  background-color: tokens.$colour-surface;
+  background-color: tokens.$colour-bg;
   color: tokens.$colour-text;
   font-size: 0.9375rem;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
 
   &:hover:not(:disabled) {

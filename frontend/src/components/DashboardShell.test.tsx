@@ -99,7 +99,7 @@ describe("DashboardShell", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { name: /welcome, test user/i }),
+      await screen.findByRole("heading", { name: /^welcome, test$/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /today's log/i }),

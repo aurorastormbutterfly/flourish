@@ -32,6 +32,11 @@ function isTodayRecord(isoString: string, now: Date): boolean {
   );
 }
 
+function getGreetingName(fullName: string | null, email: string): string {
+  const firstName = fullName?.trim().split(/\s+/)[0];
+  return firstName || email;
+}
+
 export function DashboardShell() {
   const router = useRouter();
   const { status, user, accessToken } = useAuth();
@@ -133,7 +138,7 @@ export function DashboardShell() {
     );
   }
 
-  const displayName = user.full_name ?? user.email;
+  const displayName = getGreetingName(user.full_name, user.email);
   const now = new Date();
   const todayCheckIns = checkIns.filter((item) =>
     isTodayRecord(item.recorded_at, now),

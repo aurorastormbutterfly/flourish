@@ -50,8 +50,9 @@ export class DashboardPage {
 
   async expectSignedIn(displayName?: string): Promise<void> {
     await expect(this.page).toHaveURL(/\/dashboard/);
-    const headingPattern = displayName
-      ? new RegExp(`^Welcome, ${escapeRegExp(displayName)}$`, "i")
+    const expectedGreeting = displayName?.trim().split(/\s+/)[0];
+    const headingPattern = expectedGreeting
+      ? new RegExp(`^Welcome, ${escapeRegExp(expectedGreeting)}$`, "i")
       : /^Welcome,/i;
     await expect(
       this.page.getByRole("heading", { name: headingPattern }),

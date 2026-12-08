@@ -24,7 +24,7 @@ describe("AppHeader", () => {
     });
   });
 
-  it("shows Sign out instead of a duplicate Dashboard link when authenticated", async () => {
+  it("hides duplicate Dashboard link and puts theme toggle and Sign out inside the Settings menu", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
         new Response(
@@ -49,10 +49,20 @@ describe("AppHeader", () => {
       </AuthProvider>,
     );
 
+    const settingsButton = await screen.findByRole("button", {
+      name: /settings/i,
+    });
+    expect(screen.queryByRole("link", { name: /^dashboard$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+
+    fireEvent.click(settingsButton);
+
+    expect(
+      screen.getByRole("button", { name: /dark theme/i }),
+    ).toBeInTheDocument();
     const signOutButton = await screen.findByRole("button", {
       name: /sign out/i,
     });
-    expect(screen.queryByRole("link", { name: /^dashboard$/i })).toBeNull();
 
     fireEvent.click(signOutButton);
 
