@@ -8,6 +8,21 @@ from app.schemas.extraction import (
     DailyHabitExtractionFields,
     EpisodeExtractionFields,
     FreeTextLLMOutput,
+    SuggestedCustomField,
+)
+
+PLACEHOLDER_VALUES: frozenset[str] = frozenset(
+    {
+        "",
+        "none",
+        "null",
+        "n/a",
+        "na",
+        "nil",
+        "unknown",
+        "not mentioned",
+        "not stated",
+    }
 )
 
 EXTRACTION_SYSTEM_PROMPT = (
@@ -19,11 +34,18 @@ EXTRACTION_SYSTEM_PROMPT = (
     "water_litres, meals, stress_level, day_type, cycle_day, etc.).\n"
     "2. Capture explicit negations as false (for example 'didn't have an aura' -> "
     "with_aura: false, 'wasn't sick' -> vomiting: false). Leave genuinely "
-    "unmentioned fields as null or empty lists.\n"
-    "3. Never guess or invent facts that are not in the note.\n"
-    "4. Only use suggested_fields for extra triggers or factors that have NO "
-    "matching top-level field (such as caffeine or weather). Never duplicate "
-    "standard fields in suggested_fields, and never emit 'null' as a value."
+    "unmentioned fields as null, {}, or []. Never emit placeholder strings like "
+    "'None', 'null', or 'N/A'.\n"
+    "3. Do not invent symptoms, medications, or events that are not mentioned in "
+    "the note, and only put real physical symptoms in other_symptoms. However, "
+    "when the note clearly describes a scale or level in words (such as 'really "
+    "painful' for pain_severity or 'awful sleep' for sleep_quality), make a "
+    "sensible estimate for the user to confirm or adjust during review.\n"
+    "4. Only add an item to suggested_fields when the note mentions a potentially "
+    "clinically significant migraine trigger, protective habit, or symptom that has "
+    "NO matching standard field above (such as caffeine, weather changes, or "
+    "bright lighting). It is completely fine and expected to leave "
+    "suggested_fields as [] on most notes."
 )
 
 
@@ -49,6 +71,30 @@ def _omit_none(values: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def _is_placeholder(value: str) -> bool:
+    return value.strip().lower() in PLACEHOLDER_VALUES
+
+
+def _clean_other_symptoms(raw_symptoms: dict[str, str]) -> dict[str, str]:
+    # Small models sometimes emit {"description": "None"} instead of {}.
+    cleaned: dict[str, str] = {}
+    for symptom_name, description in raw_symptoms.items():
+        if _is_placeholder(symptom_name) or _is_placeholder(description):
+            continue
+        cleaned[symptom_name.strip()] = description.strip()
+    return cleaned
+
+
+def _clean_suggested_fields(
+    raw_fields: list[SuggestedCustomField],
+) -> list[SuggestedCustomField]:
+    return [
+        field
+        for field in raw_fields
+        if not _is_placeholder(field.name) and not _is_placeholder(field.value)
+    ]
+
+
 def _extract_episode_fields(extracted: EpisodeExtractionFields) -> MappedEpisode:
     if extracted.episode_status == "migraine":
         details = _omit_none(
@@ -66,8 +112,9 @@ def _extract_episode_fields(extracted: EpisodeExtractionFields) -> MappedEpisode
             details["medications"] = [
                 entry.model_dump(exclude_none=True) for entry in extracted.medications
             ]
-        if extracted.other_symptoms:
-            details["other_symptoms"] = extracted.other_symptoms
+        cleaned_other_symptoms = _clean_other_symptoms(extracted.other_symptoms)
+        if cleaned_other_symptoms:
+            details["other_symptoms"] = cleaned_other_symptoms
         return MappedEpisode(
             episode_status="migraine",
             pain_severity=extracted.pain_severity,
@@ -159,5 +206,5 @@ def extract_checkin_from_text(
         sleep_hours=habits.sleep_hours,
         cycle_day=habits.cycle_day,
         custom_fields=habits.custom_fields,
-        suggested_fields=extracted.suggested_fields,
+        suggested_fields=_clean_suggested_fields(extracted.suggested_fields),
     )

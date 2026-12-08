@@ -260,3 +260,57 @@ def test_extract_checkin_passes_through_suggested_custom_fields() -> None:
             reason="Mentioned 3 coffees",
         )
     ]
+
+
+def test_extract_checkin_strips_placeholder_values_from_other_symptoms_and_suggested_fields() -> (
+    None
+):
+    fake_provider = FakeLLMProvider(
+        FreeTextLLMOutput(
+            episode_status="migraine",
+            other_symptoms={
+                "description": "None",
+                "light_sensitivity": "severe",
+                "extra": "n/a",
+            },
+            suggested_fields=[
+                SuggestedCustomField(name="weather", value="None"),
+                SuggestedCustomField(name="screen_time", value="null"),
+                SuggestedCustomField(name="extra", value="unknown"),
+                SuggestedCustomField(
+                    name="caffeine_cups",
+                    value="3",
+                    reason="Mentioned 3 coffees",
+                ),
+            ],
+        )
+    )
+
+    draft = extract_checkin_from_text(
+        "Migraine with severe light sensitivity after 3 coffees.",
+        fake_provider,
+    )
+
+    assert draft.episode_details == {
+        "other_symptoms": {"light_sensitivity": "severe"},
+    }
+    assert draft.suggested_fields == [
+        SuggestedCustomField(
+            name="caffeine_cups",
+            value="3",
+            reason="Mentioned 3 coffees",
+        )
+    ]
+
+
+def test_extract_checkin_omits_other_symptoms_when_only_placeholders_returned() -> None:
+    fake_provider = FakeLLMProvider(
+        FreeTextLLMOutput(
+            episode_status="migraine",
+            other_symptoms={"description": "None", "extra": "N/A"},
+        )
+    )
+
+    draft = extract_checkin_from_text("Had a migraine today.", fake_provider)
+
+    assert draft.episode_details == {}

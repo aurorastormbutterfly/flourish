@@ -40,7 +40,7 @@ class EpisodeExtractionFields(BaseModel):
         default=None,
         ge=1,
         le=10,
-        description="Migraine pain score from 1 to 10 (e.g. '7 out of 10' -> 7). Only for migraines.",
+        description="Migraine pain score from 1 to 10 (e.g. '7 out of 10' -> 7, or a sensible estimate from descriptive wording such as 'mild' -> 3 or 'really bad' -> 8). Only for migraines.",
     )
     headache_intensity: HeadacheIntensity | None = Field(
         default=None,
@@ -66,7 +66,10 @@ class EpisodeExtractionFields(BaseModel):
     duration_post_meds_hours: float | None = Field(
         default=None, ge=0, le=MAX_DURATION_HOURS
     )
-    other_symptoms: dict[str, str] = Field(default_factory=dict)
+    other_symptoms: dict[str, str] = Field(
+        default_factory=dict,
+        description="Only genuine extra migraine symptoms not listed above (e.g. light_sensitivity, neck_stiffness). Leave as {} if none; never emit 'None', habits, or wishes.",
+    )
 
 
 class DailyHabitExtractionFields(BaseModel):
@@ -91,7 +94,7 @@ class FreeTextLLMOutput(EpisodeExtractionFields, DailyHabitExtractionFields):
     # episode fields and daily habit fields cleanly separated in Python.
     suggested_fields: list[SuggestedCustomField] = Field(
         default_factory=list,
-        description="Only extra triggers or factors NOT covered by any standard field above (e.g. caffeine, weather, screen glare). Leave empty if all mentioned details fit standard fields.",
+        description="Optional list of potentially clinically significant untracked migraine triggers, protective habits, or symptoms NOT covered by any standard field above (e.g. caffeine, barometric pressure, skipped meal). Leave empty [] on ordinary notes.",
     )
 
 

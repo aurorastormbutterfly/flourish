@@ -27,6 +27,11 @@ FIELD_LABELS: dict[str, str] = {
     "stress_level": "Stress level",
 }
 
+# Custom fields handled by dedicated merge rules rather than conflict prompts.
+NON_CONFLICTING_CUSTOM_FIELDS: frozenset[str] = frozenset(
+    {"meals", "meals_count", "untracked_factors"}
+)
+
 
 class CheckInConflictError(Exception):
     """Raised when a same-day check-in submission conflicts with existing values."""
@@ -139,7 +144,7 @@ def detect_merge_conflicts(
 
     existing_custom = existing.custom_fields or {}
     for key, incoming_value in payload.custom_fields.items():
-        if key in {"meals", "meals_count"}:
+        if key in NON_CONFLICTING_CUSTOM_FIELDS:
             continue
         if (
             key in existing_custom
@@ -167,7 +172,7 @@ def _merge_custom_fields(
     merged = dict(existing_custom)
 
     for key, value in incoming_custom.items():
-        if key in {"meals", "meals_count"}:
+        if key in NON_CONFLICTING_CUSTOM_FIELDS:
             continue
         merged[key] = value
 
@@ -187,6 +192,16 @@ def _merge_custom_fields(
             merged["meals_count"] = len(incoming_meals)
         else:
             merged["meals"] = incoming_meals
+
+    if "untracked_factors" in incoming_custom:
+        incoming_factors = incoming_custom["untracked_factors"]
+        existing_factors = existing_custom.get("untracked_factors")
+        if isinstance(existing_factors, list) and isinstance(incoming_factors, list):
+            merged["untracked_factors"] = [*existing_factors, *incoming_factors]
+        elif isinstance(incoming_factors, list):
+            merged["untracked_factors"] = list(incoming_factors)
+        else:
+            merged["untracked_factors"] = incoming_factors
 
     return merged
 

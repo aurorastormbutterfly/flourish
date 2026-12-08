@@ -218,6 +218,52 @@ def test_same_day_conflicting_fields_return_409_until_replace_confirmed(
     assert updated["custom_fields"]["stress_level"] == "high"
 
 
+def test_same_day_untracked_factors_append_silently_without_conflict(
+    client: TestClient,
+) -> None:
+    headers = _register_and_get_headers(client)
+    day_timestamp = datetime(2026, 12, 6, 9, 0, tzinfo=UTC).isoformat()
+
+    first_factor = {
+        "name": "caffeine_cups",
+        "value": "3",
+        "reason": "Mentioned 3 coffees",
+    }
+    second_factor = {
+        "name": "weather",
+        "value": "thunderstorm",
+        "reason": "Barometric pressure drop before pain started",
+    }
+
+    first = client.post(
+        "/api/v1/checkins",
+        headers=headers,
+        json={
+            "recorded_at": day_timestamp,
+            "source": "free_text",
+            "raw_text": "Had 3 coffees before noon.",
+            "custom_fields": {"untracked_factors": [first_factor]},
+        },
+    )
+    assert first.status_code == 201
+
+    second = client.post(
+        "/api/v1/checkins",
+        headers=headers,
+        json={
+            "recorded_at": day_timestamp,
+            "source": "free_text",
+            "raw_text": "Big thunderstorm rolled in tonight.",
+            "custom_fields": {"untracked_factors": [second_factor]},
+        },
+    )
+    assert second.status_code == 200
+    assert second.json()["custom_fields"]["untracked_factors"] == [
+        first_factor,
+        second_factor,
+    ]
+
+
 def test_alembic_migration_allows_nullable_episode_status(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
