@@ -2,7 +2,7 @@
 @use "../styles/mixins" as mixins;
 
 .main {
-  max-width: 44rem;
+  max-width: 60rem;
   margin: 0 auto;
   padding: tokens.$space-6 tokens.$space-4;
   display: flex;
@@ -19,6 +19,7 @@
 }
 
 .intro {
+  @include mixins.card;
   display: flex;
   flex-direction: column;
   gap: tokens.$space-4;
@@ -33,13 +34,14 @@
 .lead {
   font-size: 1.0625rem;
   color: tokens.$colour-text-muted;
-  max-width: 38rem;
+  max-width: 42rem;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: tokens.$space-3;
+  padding-top: tokens.$space-2;
 }
 
 .primaryLink {
@@ -79,4 +81,34 @@
   &:hover {
     border-color: tokens.$colour-accent;
   }
+}
+
+.highlights {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: tokens.$space-4;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  @include mixins.respond-md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.highlightCard {
+  @include mixins.card;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-2;
+}
+
+.highlightTitle {
+  font-size: 1.0625rem;
+  color: tokens.$colour-text;
+}
+
+.highlightBody {
+  font-size: 0.9375rem;
+  color: tokens.$colour-text-muted;
 }
