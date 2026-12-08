@@ -1,0 +1,22 @@
+@use "../styles/tokens" as tokens;
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$space-3;
+}
+
+.mark {
+  width: 3.75rem;
+  height: 2.875rem;
+  flex-shrink: 0;
+  display: block;
+}
+
+.wordmark {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: tokens.$colour-text;
+}

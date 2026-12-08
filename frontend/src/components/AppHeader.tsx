@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { FlourishLogo } from "@/components/FlourishLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import type { Theme } from "@/lib/theme";
@@ -36,7 +37,7 @@ export function AppHeader({ initialTheme }: AppHeaderProps) {
           href={status === "authenticated" ? "/dashboard" : "/"}
           className={styles.brand}
         >
-          Flourish
+          <FlourishLogo />
         </Link>
 
         <div className={styles.actions}>

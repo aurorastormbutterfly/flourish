@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .bg { fill: #f6f5f0; }
+    .brain { fill: #24523d; stroke: #f6f5f0; }
+    .fold { stroke: #e6f7f1; }
+    .orbit { fill: #359c85; }
+    .heart { fill: #c84b89; stroke: #f6f5f0; }
+    .sparkle { fill: #359c85; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #131816; }
+      .brain { fill: #36947e; stroke: #dff9f1; }
+      .fold { stroke: #dff9f1; }
+      .orbit { fill: #68d8bf; }
+      .heart { fill: #eb7bb3; stroke: #dff9f1; }
+      .sparkle { fill: #68d8bf; }
+    }
+  </style>
+  <rect class="bg" width="64" height="64" rx="16" />
+  <path
+    class="brain"
+    d="M21 17C23 12 29 10 33 13C37 10 44 11 47 16C52 16 56 21 55 27C58 31 58 37 54 41C54 46 50 50 45 50C43 54 42 57 39 58C36 58 36 53 35 50C31 51 26 51 22 48C16 48 12 43 13 37C9 33 10 26 14 23C14 18 18 15 21 17Z"
+    stroke-width="1.8"
+    stroke-linejoin="round"
+  />
+  <path class="fold" d="M21 18C19 22 19 26 21 30" stroke-width="1.8" stroke-linecap="round" />
+  <path class="fold" d="M46 17C49 21 49 26 47 31" stroke-width="1.8" stroke-linecap="round" />
+  <path class="fold" d="M16 40C19 37 23 37 26 40" stroke-width="1.8" stroke-linecap="round" />
+  <path
+    class="heart"
+    d="M34 40C34 40 24.5 34.2 24.5 28C24.5 24.8 27 22.3 30 22.3C31.9 22.3 33.3 23.3 34 24.7C34.7 23.3 36.1 22.3 38 22.3C41 22.3 43.5 24.8 43.5 28C43.5 34.2 34 40 34 40Z"
+    stroke-width="2.2"
+    stroke-linejoin="round"
+  />
+  <path
+    class="orbit"
+    d="M11 45C9 52 19 57 34 51C49 45 60 31 59 19C58 16 56 14 53 14C56 17 57 20 55 25C52 34 41 43 30 47C19 51 12 50 11 45Z"
+  />
+  <path
+    class="sparkle"
+    d="M9 34L10.3 36.9L13.2 38.2L10.3 39.5L9 42.4L7.7 39.5L4.8 38.2L7.7 36.9L9 34Z"
+  />
+</svg>
