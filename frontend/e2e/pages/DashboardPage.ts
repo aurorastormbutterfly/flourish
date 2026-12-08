@@ -1,46 +1,14 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export type MealTypeOption = "breakfast" | "brunch" | "lunch" | "dinner" | "snack";
-export type MealUpdateModeOption = "add" | "replace";
-export type StressLevelOption = "low" | "moderate" | "high";
-
-export interface NewMealInput {
-  type: MealTypeOption;
-  time?: string;
-  food: string;
-}
-
-export interface UpdateExistingMealInput {
-  targetMealIndex?: number;
-  updateMode?: MealUpdateModeOption;
-  time?: string;
-  food: string;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+export type HistoryFilterLabel = "Today" | "This week" | "This month" | "All";
 
 export class DashboardPage {
-  readonly checkInSection: Locator;
   readonly historySection: Locator;
   readonly historyCards: Locator;
 
   constructor(private readonly page: Page) {
-    this.checkInSection = page.getByRole("region", { name: "Log a check-in" });
-    this.historySection = page.getByRole("region", { name: "Today's log" });
+    this.historySection = page.getByRole("region", { name: "Check-in history" });
     this.historyCards = this.historySection.locator(":scope > ul > li");
-  }
-
-  async openManualSection(sectionLabel: string): Promise<void> {
-    const chip = this.checkInSection.getByRole("button", {
-      name: sectionLabel,
-      exact: true,
-    });
-    const isPressed = await chip.getAttribute("aria-pressed");
-    if (isPressed !== "true") {
-      await chip.click();
-    }
   }
 
   async goto(): Promise<void> {
@@ -48,126 +16,22 @@ export class DashboardPage {
     await this.waitUntilReady();
   }
 
-  async expectSignedIn(displayName?: string): Promise<void> {
+  async waitUntilReady(): Promise<void> {
     await expect(this.page).toHaveURL(/\/dashboard/);
-    const expectedGreeting = displayName?.trim().split(/\s+/)[0];
-    const headingPattern = expectedGreeting
-      ? new RegExp(`^Welcome, ${escapeRegExp(expectedGreeting)}$`, "i")
-      : /^Welcome,/i;
-    await expect(
-      this.page.getByRole("heading", { name: headingPattern }),
-    ).toBeVisible();
-  }
-
-  async waitUntilReady(displayName?: string): Promise<void> {
-    await this.expectSignedIn(displayName);
     await expect(
       this.historySection.getByText("Loading your check-ins..."),
     ).toBeHidden();
   }
 
-  async fillSleepHours(hours: string): Promise<void> {
-    await this.openManualSection("Sleep");
-    await this.checkInSection.getByLabel("Sleep (hours)").fill(hours);
-  }
-
-  async fillBedtime(time: string): Promise<void> {
-    await this.openManualSection("Sleep");
-    await this.checkInSection.getByLabel("Bedtime (approx.)").fill(time);
-  }
-
-  async fillWaterLitres(litres: string): Promise<void> {
-    await this.openManualSection("Movement & hydration");
-    await this.checkInSection.getByLabel("Water / fluids (litres)").fill(litres);
-  }
-
-  async selectStressLevel(level: StressLevelOption): Promise<void> {
-    await this.openManualSection("Day & cycle");
-    await this.checkInSection.getByLabel("Stress level").selectOption(level);
-  }
-
-  async addNewMeal(input: NewMealInput): Promise<void> {
-    await this.openManualSection("Meals");
-    await this.checkInSection
-      .getByRole("button", { name: "+ Log meal" })
-      .click();
-    await this.checkInSection
-      .getByLabel("Meal type")
-      .last()
-      .selectOption(input.type);
-    if (input.time !== undefined) {
-      await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
-    }
-    await this.checkInSection.getByLabel("Food eaten").last().fill(input.food);
-  }
-
-  async addUpdateExistingMeal(input: UpdateExistingMealInput): Promise<void> {
-    const targetMealIndex = input.targetMealIndex ?? 0;
-    const updateMode = input.updateMode ?? "add";
-
-    await this.openManualSection("Meals");
-    await this.checkInSection
-      .getByRole("button", { name: "+ Log meal" })
-      .click();
-    await this.checkInSection.getByLabel("Update existing meal").last().check();
-    await this.checkInSection
-      .getByLabel("Which meal")
-      .last()
-      .selectOption(String(targetMealIndex));
-    await this.checkInSection
-      .getByLabel("Update action")
-      .last()
-      .selectOption(updateMode);
-    if (input.time !== undefined) {
-      await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
-    }
-    await this.checkInSection.getByLabel("Food eaten").last().fill(input.food);
-  }
-
-  async submitCheckIn(): Promise<void> {
-    await this.checkInSection
-      .getByRole("button", { name: "Save check-in" })
+  async selectFilter(label: HistoryFilterLabel): Promise<void> {
+    await this.historySection
+      .getByRole("button", { name: label, exact: true })
       .click();
   }
 
-  async expectSavedStatus(): Promise<void> {
-    await expect(this.checkInSection.getByRole("status")).toHaveText(
-      "Check-in saved.",
-    );
-  }
-
-  async confirmDuplicateMealModal(
-    mealLabel: string,
-    action: "add_to_existing" | "keep_separate",
-  ): Promise<void> {
-    const dialog = this.page.getByRole("dialog", {
-      name: new RegExp(`You already logged ${escapeRegExp(mealLabel)} today`, "i"),
-    });
-    await expect(dialog).toBeVisible();
-
-    const buttonName =
-      action === "add_to_existing"
-        ? new RegExp(`Add to existing ${escapeRegExp(mealLabel)}`, "i")
-        : /Log as separate meal/i;
-
-    await dialog.getByRole("button", { name: buttonName }).click();
-    await expect(dialog).toBeHidden();
-  }
-
-  async confirmReplaceConflictModal(
-    expectedSnippets: ReadonlyArray<string> = [],
-  ): Promise<void> {
-    const dialog = this.page.getByRole("dialog", {
-      name: /Replace existing values for today\?/i,
-    });
-    await expect(dialog).toBeVisible();
-    for (const snippet of expectedSnippets) {
-      await expect(dialog).toContainText(snippet);
-    }
-    await dialog
-      .getByRole("button", { name: "Replace existing values" })
-      .click();
-    await expect(dialog).toBeHidden();
+  async navigateToCheckIn(): Promise<void> {
+    await this.page.getByRole("link", { name: "Check in", exact: true }).click();
+    await expect(this.page).toHaveURL(/\/checkin/);
   }
 
   async deleteFirstCheckIn(): Promise<void> {
@@ -190,7 +54,7 @@ export class DashboardPage {
 
   async expectEmptyHistory(): Promise<void> {
     await expect(
-      this.historySection.getByText(/Nothing logged yet today\./i),
+      this.historySection.getByText(/No check-ins logged yet\./i),
     ).toBeVisible();
   }
 }

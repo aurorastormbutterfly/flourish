@@ -84,7 +84,7 @@ export function AppHeader({ initialTheme }: AppHeaderProps) {
     <header className={styles.header}>
       <div className={styles.headerInner}>
         <Link
-          href={status === "authenticated" ? "/dashboard" : "/"}
+          href={status === "authenticated" ? "/checkin" : "/"}
           className={styles.brand}
         >
           <FlourishLogo />

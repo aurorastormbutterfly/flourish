@@ -69,7 +69,7 @@ export function AuthForm({ mode, initialError = null }: AuthFormProps) {
           password,
         });
       }
-      router.push("/dashboard");
+      router.push("/checkin");
     } catch (error) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);

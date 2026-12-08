@@ -76,6 +76,8 @@
 
 .navButton {
   @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
   min-height: tokens.$touch-target-min;
   padding: tokens.$space-2 tokens.$space-4;
   border: 1.5px solid tokens.$colour-border-strong;
@@ -85,6 +87,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {

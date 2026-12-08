@@ -6,7 +6,7 @@ import { test as setup } from "@playwright/test";
 
 import { AUTH_STATE_PATH } from "./authStatePath";
 import { AuthPage } from "./pages/AuthPage";
-import { DashboardPage } from "./pages/DashboardPage";
+import { CheckInPage } from "./pages/CheckInPage";
 
 setup("register a fresh E2E user and store browser auth state", async ({ page }) => {
   const uniqueSuffix = crypto.randomUUID().slice(0, 8);
@@ -15,11 +15,11 @@ setup("register a fresh E2E user and store browser auth state", async ({ page })
   const password = "FlourishE2ePassword123!";
 
   const authPage = new AuthPage(page);
-  const dashboardPage = new DashboardPage(page);
+  const checkInPage = new CheckInPage(page);
 
   await authPage.gotoRegister();
   await authPage.registerAccount({ fullName, email, password });
-  await dashboardPage.waitUntilReady(fullName);
+  await checkInPage.waitUntilReady(fullName);
 
   fs.mkdirSync(path.dirname(AUTH_STATE_PATH), { recursive: true });
   await page.context().storageState({ path: AUTH_STATE_PATH });

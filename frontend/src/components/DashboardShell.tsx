@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -18,7 +19,11 @@ import {
 import { findTodayMeals } from "@/lib/meals";
 import styles from "./DashboardShell.module.scss";
 
-type WorkspaceTab = "checkin" | "dashboard";
+export type WorkspaceView = "checkin" | "dashboard";
+
+interface DashboardShellProps {
+  activeView?: WorkspaceView;
+}
 
 function isTodayRecord(isoString: string, now: Date): boolean {
   const parsed = new Date(isoString);
@@ -37,10 +42,9 @@ function getGreetingName(fullName: string | null, email: string): string {
   return firstName || email;
 }
 
-export function DashboardShell() {
+export function DashboardShell({ activeView = "checkin" }: DashboardShellProps) {
   const router = useRouter();
   const { status, user, accessToken } = useAuth();
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("checkin");
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([]);
   const [suggestedCycleDay, setSuggestedCycleDay] = useState<number | null>(
     null,
@@ -157,22 +161,20 @@ export function DashboardShell() {
 
       <div className={styles.workspaceLayout}>
         <nav className={styles.sidebar} aria-label="Workspace sections">
-          <button
-            type="button"
-            aria-current={activeTab === "checkin" ? "page" : undefined}
-            className={`${styles.navButton} ${activeTab === "checkin" ? styles.navButtonActive : ""}`}
-            onClick={() => setActiveTab("checkin")}
+          <Link
+            href="/checkin"
+            aria-current={activeView === "checkin" ? "page" : undefined}
+            className={`${styles.navButton} ${activeView === "checkin" ? styles.navButtonActive : ""}`}
           >
             Check in
-          </button>
-          <button
-            type="button"
-            aria-current={activeTab === "dashboard" ? "page" : undefined}
-            className={`${styles.navButton} ${activeTab === "dashboard" ? styles.navButtonActive : ""}`}
-            onClick={() => setActiveTab("dashboard")}
+          </Link>
+          <Link
+            href="/dashboard"
+            aria-current={activeView === "dashboard" ? "page" : undefined}
+            className={`${styles.navButton} ${activeView === "dashboard" ? styles.navButtonActive : ""}`}
           >
             Dashboard
-          </button>
+          </Link>
         </nav>
 
         <div className={styles.content}>
@@ -182,7 +184,7 @@ export function DashboardShell() {
             </div>
           )}
 
-          {activeTab === "checkin" ? (
+          {activeView === "checkin" ? (
             <>
               <CheckInForm
                 suggestedCycleDay={suggestedCycleDay}

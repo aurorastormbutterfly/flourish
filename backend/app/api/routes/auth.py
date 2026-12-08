@@ -252,7 +252,7 @@ def complete_google_sign_in(
 
     frontend_base = settings.frontend_url.rstrip("/")
     redirect = RedirectResponse(
-        url=f"{frontend_base}/dashboard",
+        url=f"{frontend_base}/checkin",
         status_code=status.HTTP_302_FOUND,
     )
     _clear_oauth_state_cookie(redirect, settings)

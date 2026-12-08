@@ -27,7 +27,7 @@ describe("AuthForm", () => {
     pushMock.mockReset();
   });
 
-  it("submits login credentials and navigates to the dashboard on success", async () => {
+  it("submits login credentials and navigates to the check-in page on success", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -55,7 +55,7 @@ describe("AuthForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/dashboard");
+      expect(pushMock).toHaveBeenCalledWith("/checkin");
     });
   });
 

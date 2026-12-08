@@ -7,7 +7,7 @@ import { AppHeader } from "./AppHeader";
 const replaceMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dashboard",
+  usePathname: () => "/checkin",
   useRouter: () => ({
     push: replaceMock,
     replace: replaceMock,

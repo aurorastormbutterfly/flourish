@@ -6,6 +6,6 @@ export const metadata: Metadata = {
   title: "Dashboard | Flourish",
 };
 
-export default function DashboardPage() {
-  return <DashboardShell />;
+export default function DashboardRoutePage() {
+  return <DashboardShell activeView="dashboard" />;
 }

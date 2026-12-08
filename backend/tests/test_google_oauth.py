@@ -135,7 +135,7 @@ def test_google_callback_creates_oauth_user_and_sets_refresh_cookie(
         )
 
         assert callback_response.status_code == 302
-        assert callback_response.headers["location"] == "http://localhost:3000/dashboard"
+        assert callback_response.headers["location"] == "http://localhost:3000/checkin"
         assert fake_google.received_codes == ["google-auth-code"]
         assert REFRESH_COOKIE_NAME in client.cookies
 
@@ -185,7 +185,7 @@ def test_google_callback_links_existing_user_by_verified_email(
         )
 
         assert callback_response.status_code == 302
-        assert callback_response.headers["location"] == "http://localhost:3000/dashboard"
+        assert callback_response.headers["location"] == "http://localhost:3000/checkin"
 
         refresh_response = client.post("/api/v1/auth/refresh")
         assert refresh_response.status_code == 200
