@@ -26,3 +26,8 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# Exclude slow live LLM evals from default `pytest` runs so CI stays fast and deterministic.
+addopts = "-m 'not eval'"
+markers = [
+    "eval: live non-deterministic LLM evaluation tests (run explicitly with pytest -m eval)",
+]
