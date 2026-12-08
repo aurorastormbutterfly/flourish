@@ -41,6 +41,14 @@ class EvalSuiteReport:
             return 0.0
         return self.passed_checks / self.total_checks
 
+    @property
+    def passed_cases(self) -> int:
+        count = 0
+        for result in self.results:
+            if result.all_passed:
+                count += 1
+        return count
+
     def format_summary(self) -> str:
         lines = [
             f"=== Extraction Eval Report ({self.provider_label}) ===",
@@ -60,6 +68,47 @@ class EvalSuiteReport:
             for failure in result.failed_checks:
                 lines.append(f"       - {failure.name}: {failure.detail}")
         return "\n".join(lines)
+
+    def format_markdown(self, elapsed_seconds: float | None = None) -> str:
+        lines = [
+            "# Extraction Eval Report",
+            "",
+            f"- **Provider:** `{self.provider_label}`",
+            (
+                f"- **Checks passed:** {self.passed_checks}/{self.total_checks} "
+                f"({self.check_pass_rate * 100:.1f}%)"
+            ),
+            f"- **Cases passed:** {self.passed_cases}/{len(self.results)}",
+        ]
+        if elapsed_seconds is not None:
+            lines.append(f"- **Duration:** {elapsed_seconds:.1f}s")
+
+        lines.extend(
+            [
+                "",
+                "| Case | Status | Checks | Failures |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+
+        for result in self.results:
+            passed_in_case = len(result.checks) - len(result.failed_checks)
+            status_tag = "PASS" if result.all_passed else "FAIL"
+            if result.failed_checks:
+                failure_notes: list[str] = []
+                for failure in result.failed_checks:
+                    safe_detail = failure.detail.replace("|", "\\|")
+                    failure_notes.append(f"`{failure.name}`: {safe_detail}")
+                failures_cell = "<br>".join(failure_notes)
+            else:
+                failures_cell = "None"
+
+            lines.append(
+                f"| `{result.case_id}` | {status_tag} | "
+                f"{passed_in_case}/{len(result.checks)} | {failures_cell} |"
+            )
+
+        return "\n".join(lines) + "\n"
 
 
 def load_golden_cases(dataset_path: Path = GOLDEN_DATASET_PATH) -> list[EvalCase]:
@@ -129,6 +178,11 @@ def main() -> None:
         default=None,
         help="Override OLLAMA_MODEL or BEDROCK_MODEL_ID for this run",
     )
+    parser.add_argument(
+        "--markdown-output",
+        default=None,
+        help="Optional file path to save the report as a Markdown file",
+    )
     args = parser.parse_args()
 
     settings = load_settings()
@@ -154,6 +208,15 @@ def main() -> None:
 
     print(report.format_summary())
     print(f"\nCompleted {len(report.results)} cases in {elapsed_seconds:.1f}s")
+
+    if args.markdown_output:
+        output_path = Path(args.markdown_output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            report.format_markdown(elapsed_seconds=elapsed_seconds),
+            encoding="utf-8",
+        )
+        print(f"Markdown report written to {output_path}")
 
 
 if __name__ == "__main__":

@@ -117,6 +117,86 @@ class TestEvalSuiteReport:
         assert "expected 7, got 10" in summary
 
 
+class TestEvalSuiteMarkdownReport:
+    def test_includes_provider_and_overall_totals(self) -> None:
+        passing_case = CaseResult(
+            case_id="case_one",
+            checks=[
+                CheckResult(
+                    name="exact:episode_status",
+                    passed=True,
+                    detail="expected 'migraine', got 'migraine'",
+                )
+            ],
+        )
+        failing_case = CaseResult(
+            case_id="case_two",
+            checks=[
+                CheckResult(
+                    name="exact:pain_severity",
+                    passed=False,
+                    detail="expected 7, got 10",
+                )
+            ],
+        )
+
+        report = EvalSuiteReport(
+            provider_label="test-provider",
+            results=[passing_case, failing_case],
+        )
+
+        markdown = report.format_markdown()
+        assert "`test-provider`" in markdown
+        assert "1/2 (50.0%)" in markdown
+
+    def test_includes_duration_when_provided(self) -> None:
+        report = EvalSuiteReport(provider_label="test-provider", results=[])
+
+        markdown = report.format_markdown(elapsed_seconds=12.5)
+        assert "12.5s" in markdown
+
+    def test_renders_passing_case_row_in_table(self) -> None:
+        passing_case = CaseResult(
+            case_id="case_one",
+            checks=[
+                CheckResult(
+                    name="exact:episode_status",
+                    passed=True,
+                    detail="expected 'migraine', got 'migraine'",
+                )
+            ],
+        )
+
+        report = EvalSuiteReport(
+            provider_label="test-provider",
+            results=[passing_case],
+        )
+
+        markdown = report.format_markdown()
+        assert "| `case_one` | PASS | 1/1 | None |" in markdown
+
+    def test_lists_failure_details_in_table_row(self) -> None:
+        failing_case = CaseResult(
+            case_id="case_two",
+            checks=[
+                CheckResult(
+                    name="exact:pain_severity",
+                    passed=False,
+                    detail="expected 7, got 10",
+                )
+            ],
+        )
+
+        report = EvalSuiteReport(
+            provider_label="test-provider",
+            results=[failing_case],
+        )
+
+        markdown = report.format_markdown()
+        assert "| `case_two` | FAIL | 0/1 |" in markdown
+        assert "expected 7, got 10" in markdown
+
+
 class TestRunExtractionEvals:
     def test_scores_provider_output_for_each_case(self) -> None:
         case = EvalCase(
