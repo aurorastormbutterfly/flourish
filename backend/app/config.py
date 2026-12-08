@@ -30,9 +30,8 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "mistral"
     bedrock_region: str = "eu-west-2"
-    bedrock_model_id: str = "mistral.mistral-large-2407-v1:0"
+    bedrock_model_id: str = "mistral.ministral-3-14b-instruct"
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
-
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -43,9 +42,7 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [
-            origin.strip()
-            for origin in self.cors_origins.split(",")
-            if origin.strip()
+            origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
         ]
 
     @property
@@ -54,9 +51,7 @@ class Settings(BaseSettings):
 
     @property
     def should_use_null_pool(self) -> bool:
-        return self.db_use_null_pool or bool(
-            os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
-        )
+        return self.db_use_null_pool or bool(os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
 
 
 def load_settings(*, env_file: Path | None = REPO_ROOT / ".env") -> Settings:
