@@ -44,5 +44,35 @@ describe("ConfirmDialog", () => {
     fireEvent.click(screen.getByRole("presentation"));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps focus inside child inputs when parent re-renders with a new onCancel handler", () => {
+    const { rerender } = render(
+      <ConfirmDialog
+        title="Edit details"
+        onCancel={() => undefined}
+        actions={<button type="button">Save</button>}
+      >
+        <label htmlFor="modal-input">Medication name</label>
+        <input id="modal-input" value="Su" onChange={() => undefined} />
+      </ConfirmDialog>,
+    );
+
+    const input = screen.getByLabelText("Medication name");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    rerender(
+      <ConfirmDialog
+        title="Edit details"
+        onCancel={() => undefined}
+        actions={<button type="button">Save</button>}
+      >
+        <label htmlFor="modal-input">Medication name</label>
+        <input id="modal-input" value="Sum" onChange={() => undefined} />
+      </ConfirmDialog>,
+    );
+
+    expect(document.activeElement).toBe(input);
+  });
 });
 

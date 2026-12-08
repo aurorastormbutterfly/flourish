@@ -55,6 +55,55 @@ export function TextField({
   );
 }
 
+interface TextareaFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (nextValue: string) => void;
+  hint?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  rows?: number;
+  fullWidth?: boolean;
+}
+
+export function TextareaField({
+  id,
+  label,
+  value,
+  onChange,
+  hint,
+  placeholder,
+  disabled = false,
+  rows = 3,
+  fullWidth = false,
+}: TextareaFieldProps) {
+  const hintId = hint ? `${id}-hint` : undefined;
+
+  return (
+    <div className={`${styles.field} ${fullWidth ? styles.fullWidth : ""}`}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      {hint && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      <textarea
+        id={id}
+        rows={rows}
+        className={styles.textarea}
+        aria-describedby={hintId}
+        placeholder={placeholder}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
 interface SelectFieldProps<T extends string> {
   id: string;
   label: string;

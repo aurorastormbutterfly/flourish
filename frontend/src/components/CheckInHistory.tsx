@@ -234,6 +234,10 @@ export function CheckInHistory({
                 {mealsSummary && (
                   <p className={styles.detailText}>Meals: {mealsSummary}</p>
                 )}
+
+                {checkin.raw_text && (
+                  <p className={styles.detailText}>Note: {checkin.raw_text}</p>
+                )}
               </li>
             );
           })}

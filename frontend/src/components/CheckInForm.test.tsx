@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CheckInConflictError } from "@/lib/checkins";
+import { ApiError } from "@/lib/api";
+import {
+  CheckInConflictError,
+  type CheckInExtractionResponse,
+} from "@/lib/checkins";
 import { CheckInForm } from "./CheckInForm";
 
 describe("CheckInForm", () => {
@@ -476,6 +480,272 @@ describe("CheckInForm", () => {
           }),
         }),
       );
+    });
+  });
+
+  describe("free-text note extraction and dictation", () => {
+    afterEach(() => {
+      delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+      delete (window as unknown as Record<string, unknown>)
+        .webkitSpeechRecognition;
+    });
+
+    it("opens a focused review modal with only extracted fields, lets the user edit, and saves directly", async () => {
+      const extractedDraft: CheckInExtractionResponse = {
+        raw_text:
+          "Bad migraine today, 9/10 pain with nausea, 3h poor sleep, 3 coffees.",
+        episode_status: "migraine",
+        pain_severity: 9,
+        episode_details: {
+          nausea: true,
+        },
+        sleep_hours: 3,
+        cycle_day: null,
+        custom_fields: {
+          sleep_quality: "poor",
+          water_litres: 0,
+        },
+        untracked_factors: [
+          {
+            name: "caffeine_cups",
+            value: "3",
+            reason: "Mentioned 3 coffees",
+          },
+        ],
+      };
+      const onExtract = vi.fn().mockResolvedValue(extractedDraft);
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+      render(
+        <CheckInForm
+          suggestedCycleDay={null}
+          onExtractNote={onExtract}
+          onSubmitCheckIn={onSubmit}
+        />,
+      );
+
+      expect(
+        screen.queryByRole("button", { name: /dictate note/i }),
+      ).toBeNull();
+
+      fireEvent.change(
+        screen.getByLabelText(/describe your day in your own words/i),
+        { target: { value: extractedDraft.raw_text } },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: /extract details/i }),
+      );
+
+      expect(onExtract).toHaveBeenCalledWith(extractedDraft.raw_text);
+
+      const reviewDialog = await screen.findByRole("dialog", {
+        name: /review extracted details/i,
+      });
+
+      // Only extracted fields appear in the modal; unextracted noise and silent untracked factors stay hidden.
+      expect(within(reviewDialog).getByLabelText(/head status/i)).toHaveValue(
+        "migraine",
+      );
+      expect(within(reviewDialog).getByLabelText(/pain severity/i)).toHaveValue(
+        9,
+      );
+      expect(within(reviewDialog).getByLabelText(/nausea/i)).toBeChecked();
+      expect(within(reviewDialog).getByLabelText(/sleep \(hours\)/i)).toHaveValue(
+        3,
+      );
+      expect(within(reviewDialog).getByLabelText(/sleep quality/i)).toHaveValue(
+        "poor",
+      );
+      expect(
+        within(reviewDialog).getByLabelText(/water \/ fluids \(litres\)/i),
+      ).toHaveValue(0);
+
+      expect(within(reviewDialog).queryByLabelText(/with aura/i)).toBeNull();
+      expect(within(reviewDialog).queryByLabelText(/bedtime/i)).toBeNull();
+      expect(within(reviewDialog).queryByLabelText(/stress level/i)).toBeNull();
+      expect(within(reviewDialog).queryByText(/caffeine_cups/i)).toBeNull();
+
+      // User adjusts pain severity and clears an unwanted 0L water guess before confirming.
+      fireEvent.change(within(reviewDialog).getByLabelText(/pain severity/i), {
+        target: { value: "8" },
+      });
+      fireEvent.change(
+        within(reviewDialog).getByLabelText(/water \/ fluids \(litres\)/i),
+        { target: { value: "" } },
+      );
+      fireEvent.click(
+        within(reviewDialog).getByRole("button", { name: /confirm and save/i }),
+      );
+
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            episode_status: "migraine",
+            pain_severity: 8,
+            sleep_hours: 3,
+            raw_text: extractedDraft.raw_text,
+            source: "free_text",
+            custom_fields: {
+              sleep_quality: "poor",
+              untracked_factors: extractedDraft.untracked_factors,
+            },
+          }),
+        );
+      });
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        /check-in saved/i,
+      );
+    });
+
+    it("cancels the review modal without saving or losing the typed note", async () => {
+      const extractedDraft: CheckInExtractionResponse = {
+        raw_text: "Light headache this afternoon.",
+        episode_status: "headache",
+        pain_severity: null,
+        episode_details: { intensity: "light" },
+        sleep_hours: null,
+        cycle_day: null,
+        custom_fields: {},
+        untracked_factors: [],
+      };
+      const onExtract = vi.fn().mockResolvedValue(extractedDraft);
+      const onSubmit = vi.fn();
+
+      render(
+        <CheckInForm
+          suggestedCycleDay={null}
+          onExtractNote={onExtract}
+          onSubmitCheckIn={onSubmit}
+        />,
+      );
+
+      const noteInput = screen.getByLabelText(
+        /describe your day in your own words/i,
+      );
+      fireEvent.change(noteInput, { target: { value: extractedDraft.raw_text } });
+      fireEvent.click(screen.getByRole("button", { name: /extract details/i }));
+
+      const reviewDialog = await screen.findByRole("dialog", {
+        name: /review extracted details/i,
+      });
+      fireEvent.click(
+        within(reviewDialog).getByRole("button", { name: /cancel/i }),
+      );
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(noteInput).toHaveValue(extractedDraft.raw_text);
+    });
+
+    it("shows an accessible error when note extraction fails", async () => {
+      const onExtract = vi
+        .fn()
+        .mockRejectedValue(
+          new ApiError(
+            "AI extraction service is currently unavailable. Please try again shortly.",
+            503,
+          ),
+        );
+
+      render(
+        <CheckInForm
+          suggestedCycleDay={null}
+          onExtractNote={onExtract}
+          onSubmitCheckIn={vi.fn()}
+        />,
+      );
+
+      fireEvent.change(
+        screen.getByLabelText(/describe your day in your own words/i),
+        { target: { value: "Thumping migraine all morning." } },
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: /extract details/i }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /ai extraction service is currently unavailable/i,
+      );
+    });
+
+    it("supports browser voice dictation when SpeechRecognition is available", async () => {
+      const createdInstances: FakeSpeechRecognition[] = [];
+
+      class FakeSpeechRecognition {
+        lang = "";
+        continuous = false;
+        interimResults = false;
+        onresult: ((event: unknown) => void) | null = null;
+        onerror: ((event: unknown) => void) | null = null;
+        onend: (() => void) | null = null;
+        start = vi.fn();
+        stop = vi.fn();
+
+        constructor() {
+          createdInstances.push(this);
+        }
+      }
+
+      (window as unknown as Record<string, unknown>).SpeechRecognition =
+        FakeSpeechRecognition;
+
+      render(
+        <CheckInForm
+          suggestedCycleDay={null}
+          onExtractNote={vi.fn()}
+          onSubmitCheckIn={vi.fn()}
+        />,
+      );
+
+      const dictateButton = screen.getByRole("button", {
+        name: /dictate note/i,
+      });
+      fireEvent.click(dictateButton);
+
+      const activeInstance = createdInstances[0];
+      expect(activeInstance).toBeDefined();
+      expect(activeInstance.continuous).toBe(true);
+      expect(activeInstance.start).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole("button", { name: /stop dictating/i }),
+      ).toHaveAttribute("aria-pressed", "true");
+
+      act(() => {
+        activeInstance.onresult?.({
+          resultIndex: 0,
+          results: [
+            {
+              isFinal: true,
+              0: { transcript: "Bad migraine after poor sleep" },
+            },
+          ],
+        });
+      });
+
+      act(() => {
+        activeInstance.onresult?.({
+          resultIndex: 1,
+          results: [
+            {
+              isFinal: true,
+              0: { transcript: "Bad migraine after poor sleep" },
+            },
+            {
+              isFinal: true,
+              0: { transcript: "took sumatriptan 50mg stop dictating" },
+            },
+          ],
+        });
+      });
+
+      expect(activeInstance.stop).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(
+          screen.getByLabelText(/describe your day in your own words/i),
+        ).toHaveValue("Bad migraine after poor sleep took sumatriptan 50mg");
+      });
     });
   });
 });

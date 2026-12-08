@@ -21,8 +21,15 @@
   color: tokens.$colour-text;
 }
 
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: tokens.$colour-text-muted;
+}
+
 .input,
-.select {
+.select,
+.textarea {
   @include mixins.focus-ring;
   width: 100%;
   min-height: tokens.$touch-target-min;
@@ -33,6 +40,13 @@
   color: tokens.$colour-text;
   font-size: 1rem;
   font-family: inherit;
+}
+
+.textarea {
+  min-height: 6rem;
+  padding: tokens.$space-3;
+  line-height: 1.5;
+  resize: vertical;
 }
 
 .checkboxLabel {

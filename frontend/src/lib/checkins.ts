@@ -5,6 +5,24 @@ export type HeadacheIntensity = "light" | "medium" | "severe";
 export type MedicationCategory = "painkiller" | "triptan";
 export type ConflictPolicy = "ask" | "replace";
 export type MealsMergeMode = "append" | "replace";
+export type CheckInSource = "manual" | "free_text";
+
+export interface UntrackedFactor {
+  name: string;
+  value: string;
+  reason: string | null;
+}
+
+export interface CheckInExtractionResponse {
+  raw_text: string;
+  episode_status: EpisodeStatus | null;
+  pain_severity: number | null;
+  episode_details: EpisodeDetails;
+  sleep_hours: number | null;
+  cycle_day: number | null;
+  custom_fields: Record<string, unknown>;
+  untracked_factors: UntrackedFactor[];
+}
 
 export interface MedicationEntry {
   category: MedicationCategory;
@@ -51,6 +69,8 @@ export interface CheckInCreatePayload {
   cycle_day: number | null;
   episode_details: EpisodeDetails;
   custom_fields: Record<string, unknown>;
+  raw_text?: string | null;
+  source?: CheckInSource;
   on_conflict?: ConflictPolicy;
   meals_mode?: MealsMergeMode;
 }
@@ -97,6 +117,32 @@ export async function fetchCheckIns(
   }
 
   return (await response.json()) as CheckInListResponse;
+}
+
+export async function extractCheckInFromNote(
+  accessToken: string,
+  rawText: string,
+): Promise<CheckInExtractionResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/checkins/extract`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ raw_text: rawText }),
+  });
+
+  if (!response.ok) {
+    const message = await extractApiErrorMessage(
+      response,
+      `Unable to extract check-in details (status ${response.status})`,
+    );
+    throw new ApiError(message, response.status);
+  }
+
+  return (await response.json()) as CheckInExtractionResponse;
 }
 
 export async function createCheckIn(

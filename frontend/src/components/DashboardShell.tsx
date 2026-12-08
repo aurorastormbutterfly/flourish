@@ -9,8 +9,10 @@ import { useAuth } from "@/context/AuthContext";
 import {
   createCheckIn,
   deleteCheckIn,
+  extractCheckInFromNote,
   fetchCheckIns,
   type CheckInCreatePayload,
+  type CheckInExtractionResponse,
   type CheckInRecord,
 } from "@/lib/checkins";
 import { findTodayMeals } from "@/lib/meals";
@@ -62,6 +64,15 @@ export function DashboardShell() {
     void loadCheckIns(accessToken, controller.signal);
     return () => controller.abort();
   }, [accessToken, loadCheckIns, status]);
+
+  async function handleExtractNote(
+    rawText: string,
+  ): Promise<CheckInExtractionResponse> {
+    if (!accessToken) {
+      throw new Error("Session expired. Please sign in again.");
+    }
+    return extractCheckInFromNote(accessToken, rawText);
+  }
 
   async function handleCreateCheckIn(payload: CheckInCreatePayload) {
     if (!accessToken) {
@@ -140,6 +151,7 @@ export function DashboardShell() {
       <CheckInForm
         suggestedCycleDay={suggestedCycleDay}
         todayMeals={findTodayMeals(checkIns)}
+        onExtractNote={handleExtractNote}
         onSubmitCheckIn={handleCreateCheckIn}
       />
 

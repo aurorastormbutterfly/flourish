@@ -1,0 +1,46 @@
+@use "../../styles/tokens" as tokens;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$space-3;
+  padding: tokens.$space-4;
+  border: 1.5px solid tokens.$colour-border-strong;
+  border-radius: tokens.$radius-md;
+  background-color: tokens.$colour-bg;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: tokens.$space-3;
+}
+
+.dictateActive {
+  border-color: tokens.$colour-accent;
+  background-color: tokens.$colour-accent;
+  color: tokens.$colour-on-accent;
+
+  &:hover:not(:disabled) {
+    background-color: tokens.$colour-accent-hover;
+    border-color: tokens.$colour-accent-hover;
+  }
+}
+
+.listeningHint {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: tokens.$colour-text;
+}
+
+.errorAlert {
+  padding: tokens.$space-3;
+  border: 1.5px solid tokens.$colour-status-error;
+  border-radius: tokens.$radius-sm;
+  background-color: tokens.$colour-status-error-bg;
+  color: tokens.$colour-status-error;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

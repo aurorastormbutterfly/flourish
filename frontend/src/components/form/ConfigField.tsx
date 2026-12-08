@@ -12,9 +12,15 @@ interface ConfigFieldProps {
   config: DailyFieldConfig;
   draft: DailyLogDraft;
   onChange: (patch: Partial<DailyLogDraft>) => void;
+  idPrefix?: string;
 }
 
-export function ConfigField({ config, draft, onChange }: ConfigFieldProps) {
+export function ConfigField({
+  config,
+  draft,
+  onChange,
+  idPrefix = "",
+}: ConfigFieldProps) {
   if (config.showWhen && !config.showWhen(draft)) {
     return null;
   }
@@ -23,7 +29,7 @@ export function ConfigField({ config, draft, onChange }: ConfigFieldProps) {
     case "number":
       return (
         <TextField
-          id={config.id}
+          id={`${idPrefix}${config.id}`}
           label={config.label}
           type="number"
           min={config.min}
@@ -36,7 +42,7 @@ export function ConfigField({ config, draft, onChange }: ConfigFieldProps) {
     case "time":
       return (
         <TextField
-          id={config.id}
+          id={`${idPrefix}${config.id}`}
           label={config.label}
           type="time"
           value={draft[config.key]}
@@ -46,7 +52,7 @@ export function ConfigField({ config, draft, onChange }: ConfigFieldProps) {
     case "select":
       return (
         <SelectField
-          id={config.id}
+          id={`${idPrefix}${config.id}`}
           label={config.label}
           value={draft[config.key]}
           options={config.options}
