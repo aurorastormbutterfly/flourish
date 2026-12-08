@@ -1,0 +1,135 @@
+[
+  {
+    "id": "clean_migraine_with_negations",
+    "raw_text": "Had a bad migraine today - 7 out of 10 for pain. I felt nauseous, but wasn't sick. At least I didn't have an aura.",
+    "expected_exact": {
+      "episode_status": "migraine",
+      "pain_severity": 7,
+      "episode_details.nausea": true,
+      "episode_details.vomiting": false,
+      "episode_details.with_aura": false,
+      "untracked_factors": []
+    }
+  },
+  {
+    "id": "messy_uk_slang_migraine",
+    "raw_text": "rubbish day - like 3 hrs sleep last night - bangin mig. so painful. want to vom. urgh. wish I had drank more water yesterday.",
+    "expected_exact": {
+      "episode_status": "migraine",
+      "episode_details.nausea": true,
+      "sleep_hours": 3.0,
+      "custom_fields.sleep_quality": "poor"
+    },
+    "expected_ranges": {
+      "pain_severity": [7, 10]
+    },
+    "forbidden_values": {
+      "episode_details.vomiting": true,
+      "custom_fields.woke_in_night": true,
+      "custom_fields.water_litres": 0.0
+    }
+  },
+  {
+    "id": "voice_dictation_slips_and_minutes",
+    "raw_text": "add migraine today's 7/10 pain with nausea only 5 and a half hours sleep took so much trip tan 50 mg after 1 hour and it cleared in 15 minutes",
+    "expected_exact": {
+      "episode_status": "migraine",
+      "pain_severity": 7,
+      "episode_details.nausea": true,
+      "sleep_hours": 5.5,
+      "episode_details.duration_pre_meds_hours": 1.0,
+      "episode_details.duration_post_meds_hours": 0.25
+    },
+    "expected_list_contains": {
+      "episode_details.medications": [{"category": "triptan"}]
+    }
+  },
+  {
+    "id": "headache_with_painkiller",
+    "raw_text": "Medium tension headache all afternoon, took 400mg ibuprofen and it helped after about 30 minutes.",
+    "expected_exact": {
+      "episode_status": "headache",
+      "episode_details.intensity": "medium",
+      "pain_severity": null,
+      "untracked_factors": []
+    },
+    "expected_list_contains": {
+      "episode_details.medications": [{"category": "painkiller"}]
+    }
+  },
+  {
+    "id": "crystal_clear_day_with_daily_log",
+    "raw_text": "Crystal clear head all day! Got 8 hours of good sleep, went to bed at 22:30, drank 2.5L water on a relaxed day off.",
+    "expected_exact": {
+      "episode_status": "crystal_clear",
+      "pain_severity": null,
+      "sleep_hours": 8.0,
+      "custom_fields.bedtime": "22:30",
+      "custom_fields.sleep_quality": "good",
+      "custom_fields.water_litres": 2.5,
+      "custom_fields.day_type": "day_off",
+      "untracked_factors": []
+    }
+  },
+  {
+    "id": "atomic_exercise_update",
+    "raw_text": "just ran 4 miles - moderate pace, took about 40 minutes",
+    "expected_exact": {
+      "episode_status": null,
+      "custom_fields.exercise_aerobic_mins": 40,
+      "custom_fields.exercise_intensity": "moderate"
+    }
+  },
+  {
+    "id": "atomic_breakfast_update",
+    "raw_text": "Just had porridge and berries for breakfast at 08:15.",
+    "expected_exact": {
+      "episode_status": null,
+      "untracked_factors": []
+    },
+    "expected_min_counts": {
+      "custom_fields.meals": 1
+    },
+    "expected_list_contains": {
+      "custom_fields.meals": [{"type": "breakfast"}]
+    }
+  },
+  {
+    "id": "cycle_stress_and_night_wakeups",
+    "raw_text": "High stress work day, cycle day 26, woke up twice in the night after 5 hours poor sleep.",
+    "expected_exact": {
+      "episode_status": null,
+      "cycle_day": 26,
+      "sleep_hours": 5.0,
+      "custom_fields.day_type": "work_day",
+      "custom_fields.stress_level": "high",
+      "custom_fields.woke_in_night": true,
+      "custom_fields.night_wakeups": 2,
+      "custom_fields.sleep_quality": "poor",
+      "untracked_factors": []
+    }
+  },
+  {
+    "id": "clinically_notable_untracked_factors",
+    "raw_text": "Migraine building up after 3 double espressos and a sudden thunderstorm rolling in.",
+    "expected_exact": {
+      "episode_status": "migraine"
+    },
+    "expected_min_counts": {
+      "untracked_factors": 1
+    }
+  },
+  {
+    "id": "ordinary_note_no_untracked_factors",
+    "raw_text": "Light headache this morning, drank 2 litres of water and had soup for lunch.",
+    "expected_exact": {
+      "episode_status": "headache",
+      "episode_details.intensity": "light",
+      "custom_fields.water_litres": 2.0,
+      "untracked_factors": []
+    },
+    "expected_min_counts": {
+      "custom_fields.meals": 1
+    }
+  }
+]
