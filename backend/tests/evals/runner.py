@@ -1,17 +1,20 @@
 import argparse
 import json
+import subprocess
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.ai.base import AIProviderError, LLMProviderProtocol
 from app.ai.factory import create_llm_provider
-from app.config import load_settings
+from app.config import REPO_ROOT, load_settings
 from app.services.extraction_service import extract_checkin_from_text
 
 from tests.evals.scorer import CaseResult, CheckResult, EvalCase, evaluate_case
 
 GOLDEN_DATASET_PATH = Path(__file__).resolve().parent / "golden_extraction_cases.json"
+DEFAULT_REPORTS_DIR = REPO_ROOT / "docs" / "evals"
 
 
 @dataclass(frozen=True)
@@ -69,17 +72,31 @@ class EvalSuiteReport:
                 lines.append(f"       - {failure.name}: {failure.detail}")
         return "\n".join(lines)
 
-    def format_markdown(self, elapsed_seconds: float | None = None) -> str:
+    def format_markdown(
+        self,
+        elapsed_seconds: float | None = None,
+        run_timestamp: str | None = None,
+        commit_sha: str | None = None,
+    ) -> str:
         lines = [
             "# Extraction Eval Report",
             "",
             f"- **Provider:** `{self.provider_label}`",
-            (
-                f"- **Checks passed:** {self.passed_checks}/{self.total_checks} "
-                f"({self.check_pass_rate * 100:.1f}%)"
-            ),
-            f"- **Cases passed:** {self.passed_cases}/{len(self.results)}",
         ]
+        if run_timestamp is not None:
+            lines.append(f"- **Run at:** {run_timestamp}")
+        if commit_sha is not None:
+            lines.append(f"- **Commit:** `{commit_sha}`")
+
+        lines.extend(
+            [
+                (
+                    f"- **Checks passed:** {self.passed_checks}/{self.total_checks} "
+                    f"({self.check_pass_rate * 100:.1f}%)"
+                ),
+                f"- **Cases passed:** {self.passed_cases}/{len(self.results)}",
+            ]
+        )
         if elapsed_seconds is not None:
             lines.append(f"- **Duration:** {elapsed_seconds:.1f}s")
 
@@ -163,6 +180,37 @@ def run_extraction_evals(
     return EvalSuiteReport(provider_label=provider_label, results=results)
 
 
+def build_report_filename(
+    provider_label: str,
+    *,
+    run_date: str,
+    commit_sha: str | None = None,
+) -> str:
+    safe_label = provider_label.replace(":", "-").replace("/", "-").replace(" ", "-")
+    if commit_sha:
+        return f"{run_date}-{safe_label}-{commit_sha}.md"
+    return f"{run_date}-{safe_label}.md"
+
+
+def _get_short_commit_sha() -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short=5", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=REPO_ROOT,
+        )
+    except OSError:
+        return None
+
+    if result.returncode != 0:
+        return None
+
+    commit_sha = result.stdout.strip()
+    return commit_sha or None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run Flourish free-text extraction evals against Ollama or AWS Bedrock."
@@ -183,6 +231,11 @@ def main() -> None:
         default=None,
         help="Optional file path to save the report as a Markdown file",
     )
+    parser.add_argument(
+        "--save-report",
+        action="store_true",
+        help="Save a dated Markdown report in docs/evals/",
+    )
     args = parser.parse_args()
 
     settings = load_settings()
@@ -202,6 +255,11 @@ def main() -> None:
     provider_label = f"{settings.llm_provider}:{model_name}"
     llm_provider = create_llm_provider(settings)
 
+    run_time = datetime.now(timezone.utc)
+    run_timestamp = run_time.strftime("%Y-%m-%d %H:%M UTC")
+    run_date = run_time.strftime("%Y-%m-%d")
+    commit_sha = _get_short_commit_sha()
+
     started_at = time.perf_counter()
     report = run_extraction_evals(llm_provider, provider_label=provider_label)
     elapsed_seconds = time.perf_counter() - started_at
@@ -209,11 +267,25 @@ def main() -> None:
     print(report.format_summary())
     print(f"\nCompleted {len(report.results)} cases in {elapsed_seconds:.1f}s")
 
+    output_path: Path | None = None
     if args.markdown_output:
         output_path = Path(args.markdown_output)
+    elif args.save_report:
+        filename = build_report_filename(
+            provider_label,
+            run_date=run_date,
+            commit_sha=commit_sha,
+        )
+        output_path = DEFAULT_REPORTS_DIR / filename
+
+    if output_path is not None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(
-            report.format_markdown(elapsed_seconds=elapsed_seconds),
+            report.format_markdown(
+                elapsed_seconds=elapsed_seconds,
+                run_timestamp=run_timestamp,
+                commit_sha=commit_sha,
+            ),
             encoding="utf-8",
         )
         print(f"Markdown report written to {output_path}")

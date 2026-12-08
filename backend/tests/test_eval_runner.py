@@ -2,6 +2,7 @@ from app.schemas.extraction import FreeTextLLMOutput
 
 from tests.evals.runner import (
     EvalSuiteReport,
+    build_report_filename,
     load_golden_cases,
     run_extraction_evals,
 )
@@ -195,6 +196,34 @@ class TestEvalSuiteMarkdownReport:
         markdown = report.format_markdown()
         assert "| `case_two` | FAIL | 0/1 |" in markdown
         assert "expected 7, got 10" in markdown
+
+    def test_includes_timestamp_and_commit_when_provided(self) -> None:
+        report = EvalSuiteReport(provider_label="test-provider", results=[])
+
+        markdown = report.format_markdown(
+            run_timestamp="2026-12-08 19:05 UTC",
+            commit_sha="c1620",
+        )
+        assert "2026-12-08 19:05 UTC" in markdown
+        assert "`c1620`" in markdown
+
+    def test_builds_filename_with_date_provider_and_commit_sha(self) -> None:
+        filename = build_report_filename(
+            "ollama:mistral",
+            run_date="2026-12-08",
+            commit_sha="c1620",
+        )
+
+        assert filename == "2026-12-08-ollama-mistral-c1620.md"
+
+    def test_builds_filename_without_commit_sha_when_unavailable(self) -> None:
+        filename = build_report_filename(
+            "bedrock:mistral.ministral-3-14b-instruct",
+            run_date="2026-12-08",
+            commit_sha=None,
+        )
+
+        assert filename == "2026-12-08-bedrock-mistral.ministral-3-14b-instruct.md"
 
 
 class TestRunExtractionEvals:
