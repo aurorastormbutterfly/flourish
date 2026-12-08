@@ -31,4 +31,6 @@ Initial development is focusing on chronic migraines, with plans to expand to ot
 
 If you would like to look under the hood or run the project yourself, start here:
 
+- [Architecture overview and diagrams](docs/architecture.md)
+- [Data model and storage design](docs/data-model.md)
 - [Running Flourish locally](docs/local-development.md)
