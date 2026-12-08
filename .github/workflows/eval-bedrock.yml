@@ -1,0 +1,62 @@
+name: Bedrock Extraction Eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: "Bedrock foundation model ID to evaluate"
+        required: false
+        default: "mistral.ministral-3-14b-instruct"
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-2
+
+jobs:
+  eval-bedrock:
+    name: Run extraction evals against AWS Bedrock
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Run extraction evals against Bedrock
+        working-directory: backend
+        env:
+          JWT_SECRET_KEY: eval-only-placeholder-secret-key-at-least-32-chars
+          BEDROCK_REGION: ${{ env.AWS_REGION }}
+          BEDROCK_MODEL_ID: ${{ inputs.model_id }}
+        run: |
+          uv run python -m tests.evals.runner \
+            --provider bedrock \
+            --model "$BEDROCK_MODEL_ID" \
+            --markdown-output eval-report.md
+          cat eval-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Markdown report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-eval-report
+          path: backend/eval-report.md
+          retention-days: 30
