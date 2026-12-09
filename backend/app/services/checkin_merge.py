@@ -1,4 +1,3 @@
-from decimal import Decimal
 from typing import Any
 
 from app.models.checkin import CheckIn
@@ -40,12 +39,6 @@ def _label_for_field(field_name: str) -> str:
     return FIELD_LABELS.get(field_name, field_name.replace("_", " ").capitalize())
 
 
-def _normalise_numeric(value: Any) -> Any:
-    if isinstance(value, Decimal):
-        return float(value)
-    return value
-
-
 def _detect_top_level_field_conflicts(
     existing: CheckIn,
     payload: CheckInCreate,
@@ -54,11 +47,7 @@ def _detect_top_level_field_conflicts(
     top_level_checks: list[tuple[str, Any, Any]] = [
         ("episode_status", existing.episode_status, payload.episode_status),
         ("pain_severity", existing.pain_severity, payload.pain_severity),
-        (
-            "sleep_hours",
-            _normalise_numeric(existing.sleep_hours),
-            payload.sleep_hours,
-        ),
+        ("sleep_hours", existing.sleep_hours, payload.sleep_hours),
         ("cycle_day", existing.cycle_day, payload.cycle_day),
     ]
 

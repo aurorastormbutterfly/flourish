@@ -1,5 +1,4 @@
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import desc, select
@@ -75,7 +74,7 @@ def _apply_merge_to_existing(
             existing.episode_details = {}
 
     if payload.sleep_hours is not None:
-        existing.sleep_hours = Decimal(str(payload.sleep_hours))
+        existing.sleep_hours = payload.sleep_hours
 
     if payload.cycle_day is not None:
         existing.cycle_day = payload.cycle_day
@@ -121,18 +120,12 @@ def save_checkin(
         merged = _apply_merge_to_existing(db, existing_for_day, payload)
         return merged, False
 
-    sleep_decimal = (
-        Decimal(str(payload.sleep_hours))
-        if payload.sleep_hours is not None
-        else None
-    )
-
     checkin = CheckIn(
         user_id=user_id,
         recorded_at=recorded_at,
         episode_status=payload.episode_status,
         pain_severity=payload.pain_severity,
-        sleep_hours=sleep_decimal,
+        sleep_hours=payload.sleep_hours,
         cycle_day=payload.cycle_day,
         episode_details=payload.episode_details,
         custom_fields=payload.custom_fields,

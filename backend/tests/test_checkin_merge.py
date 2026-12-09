@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from app.models.checkin import CheckIn
 from app.schemas.checkin import CheckInCreate
 from app.services.checkin_merge import (
@@ -11,7 +9,7 @@ from app.services.checkin_merge import (
 class TestDetectMergeConflicts:
     def test_returns_no_conflicts_when_incoming_fields_do_not_overlap(self) -> None:
         existing = CheckIn(
-            sleep_hours=Decimal("7.00"),
+            sleep_hours=7.0,
             episode_details={},
             custom_fields={"bedtime": "22:30"},
         )
@@ -23,7 +21,7 @@ class TestDetectMergeConflicts:
 
     def test_flags_conflict_when_top_level_sleep_hours_differs(self) -> None:
         existing = CheckIn(
-            sleep_hours=Decimal("7.00"),
+            sleep_hours=7.0,
             episode_details={},
             custom_fields={},
         )
@@ -36,9 +34,9 @@ class TestDetectMergeConflicts:
         assert conflicts[0].existing_value == 7.0
         assert conflicts[0].incoming_value == 6.5
 
-    def test_ignores_same_numeric_value_between_decimal_and_float(self) -> None:
+    def test_returns_no_conflict_when_top_level_sleep_hours_matches(self) -> None:
         existing = CheckIn(
-            sleep_hours=Decimal("7.50"),
+            sleep_hours=7.5,
             episode_details={},
             custom_fields={},
         )

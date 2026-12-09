@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -65,7 +64,10 @@ class CheckIn(Base):
     )
     episode_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pain_severity: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
-    sleep_hours: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
+    sleep_hours: Mapped[float | None] = mapped_column(
+        Numeric(4, 2, asdecimal=False),
+        nullable=True,
+    )
     cycle_day: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     episode_details: Mapped[dict[str, Any]] = mapped_column(
         JSONBType,
