@@ -22,8 +22,8 @@ from app.schemas.extraction import (
     CheckInExtractionRequest,
     CheckInExtractionResponse,
 )
+from app.services.checkin_merge import CheckInConflictError
 from app.services.checkin_service import (
-    CheckInConflictError,
     delete_checkin,
     get_suggested_cycle_day,
     list_checkins,
