@@ -1,18 +1,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export type MealTypeOption = "breakfast" | "brunch" | "lunch" | "dinner" | "snack";
-export type MealUpdateModeOption = "add" | "replace";
 export type StressLevelOption = "low" | "moderate" | "high";
 
 export interface NewMealInput {
   type: MealTypeOption;
-  time?: string;
-  food: string;
-}
-
-export interface UpdateExistingMealInput {
-  targetMealIndex?: number;
-  updateMode?: MealUpdateModeOption;
   time?: string;
   food: string;
 }
@@ -100,29 +92,6 @@ export class CheckInPage {
       .getByLabel("Meal type")
       .last()
       .selectOption(input.type);
-    if (input.time !== undefined) {
-      await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
-    }
-    await this.checkInSection.getByLabel("Food eaten").last().fill(input.food);
-  }
-
-  async addUpdateExistingMeal(input: UpdateExistingMealInput): Promise<void> {
-    const targetMealIndex = input.targetMealIndex ?? 0;
-    const updateMode = input.updateMode ?? "add";
-
-    await this.openManualSection("Meals");
-    await this.checkInSection
-      .getByRole("button", { name: "+ Log meal" })
-      .click();
-    await this.checkInSection.getByLabel("Update existing meal").last().check();
-    await this.checkInSection
-      .getByLabel("Which meal")
-      .last()
-      .selectOption(String(targetMealIndex));
-    await this.checkInSection
-      .getByLabel("Update action")
-      .last()
-      .selectOption(updateMode);
     if (input.time !== undefined) {
       await this.checkInSection.getByLabel("Meal time").last().fill(input.time);
     }

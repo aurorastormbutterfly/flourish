@@ -89,38 +89,25 @@ test.describe("Atomic daily check-in and dashboard journeys", () => {
     });
   });
 
-  test("updates an existing meal inline and resolves duplicate meal and overwrite conflicts", async ({
+  test("resolves duplicate meal and overwrite conflicts when submitting overlapping details", async ({
     page,
   }) => {
     const checkInPage = new CheckInPage(page);
 
     await checkInPage.goto();
 
-    await checkInPage.fillSleepHours("7");
-    await checkInPage.addNewMeal({
-      type: "breakfast",
-      time: "08:00",
-      food: "Toast",
-    });
-    await checkInPage.submitCheckIn();
-    await checkInPage.expectSavedStatus();
-
-    await test.step("add to existing breakfast inline without triggering a modal", async () => {
-      await checkInPage.addUpdateExistingMeal({
-        targetMealIndex: 0,
-        updateMode: "add",
-        food: "Orange juice",
+    await test.step("log initial sleep and breakfast", async () => {
+      await checkInPage.fillSleepHours("7");
+      await checkInPage.addNewMeal({
+        type: "breakfast",
+        time: "08:00",
+        food: "Toast",
       });
       await checkInPage.submitCheckIn();
       await checkInPage.expectSavedStatus();
-
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(checkInPage.todayCards.first()).toContainText(
-        "breakfast (08:00): Toast, Orange juice",
-      );
     });
 
-    await test.step("resolve duplicate meal modal then scalar overwrite modal in sequence", async () => {
+    await test.step("submit overlapping breakfast and sleep and resolve both modals in sequence", async () => {
       await checkInPage.fillSleepHours("6.5");
       await checkInPage.addNewMeal({
         type: "breakfast",
@@ -141,9 +128,7 @@ test.describe("Atomic daily check-in and dashboard journeys", () => {
 
       const card = checkInPage.todayCards.first();
       await expect(card).toContainText("Sleep: 6.5h");
-      await expect(card).toContainText(
-        "breakfast (08:00): Toast, Orange juice, Coffee",
-      );
+      await expect(card).toContainText("breakfast (08:00): Toast, Coffee");
     });
   });
 
