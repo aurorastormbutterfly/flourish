@@ -11,7 +11,7 @@ import { EpisodeDetailsSection } from "@/components/checkin/EpisodeDetailsSectio
 import { ExtractionReviewDialog } from "@/components/checkin/ExtractionReviewDialog";
 import { FreeTextNoteSection } from "@/components/checkin/FreeTextNoteSection";
 import { OverwriteConflictDialog } from "@/components/checkin/OverwriteConflictDialog";
-import { HeadStatusField } from "@/components/checkin/fields/HeadStatusField";
+import { HeadStatusField } from "@/components/checkin/fields";
 import { useCheckInSubmission } from "@/components/checkin/useCheckInSubmission";
 import { useFreeTextExtraction } from "@/components/checkin/useFreeTextExtraction";
 import { Button } from "@/components/form/FormFields";

@@ -1,16 +1,18 @@
 "use client";
 
-import { BedtimeField } from "@/components/checkin/fields/BedtimeField";
-import { CycleDayField } from "@/components/checkin/fields/CycleDayField";
-import { DayTypeField } from "@/components/checkin/fields/DayTypeField";
-import { ExerciseDurationField } from "@/components/checkin/fields/ExerciseDurationField";
-import { ExerciseIntensityField } from "@/components/checkin/fields/ExerciseIntensityField";
-import { NightWakeupsField } from "@/components/checkin/fields/NightWakeupsField";
-import { SleepHoursField } from "@/components/checkin/fields/SleepHoursField";
-import { SleepQualityField } from "@/components/checkin/fields/SleepQualityField";
-import { StressLevelField } from "@/components/checkin/fields/StressLevelField";
-import { WaterLitresField } from "@/components/checkin/fields/WaterLitresField";
-import { WokeInNightField } from "@/components/checkin/fields/WokeInNightField";
+import {
+  BedtimeField,
+  CycleDayField,
+  DayTypeField,
+  ExerciseDurationField,
+  ExerciseIntensityField,
+  NightWakeupsField,
+  SleepHoursField,
+  SleepQualityField,
+  StressLevelField,
+  WaterLitresField,
+  WokeInNightField,
+} from "@/components/checkin/fields";
 import type { DailyLogDraft } from "@/lib/checkinDraft";
 
 interface FreeTextUpdateReviewDailyFieldsProps {

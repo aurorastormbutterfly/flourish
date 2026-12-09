@@ -1,8 +1,10 @@
 "use client";
 
-import { CycleDayField } from "@/components/checkin/fields/CycleDayField";
-import { DayTypeField } from "@/components/checkin/fields/DayTypeField";
-import { StressLevelField } from "@/components/checkin/fields/StressLevelField";
+import {
+  CycleDayField,
+  DayTypeField,
+  StressLevelField,
+} from "@/components/checkin/fields";
 import type { DailyLogDraft } from "@/lib/checkinDraft";
 import styles from "../CheckInForm.module.scss";
 

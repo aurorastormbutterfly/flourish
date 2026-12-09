@@ -1,10 +1,12 @@
 "use client";
 
-import { HeadacheIntensityField } from "@/components/checkin/fields/HeadacheIntensityField";
-import { MedicationsListField } from "@/components/checkin/fields/MedicationsListField";
-import { MigraineSymptomsField } from "@/components/checkin/fields/MigraineSymptomsField";
-import { OtherSymptomsListField } from "@/components/checkin/fields/OtherSymptomsListField";
-import { PainSeverityField } from "@/components/checkin/fields/PainSeverityField";
+import {
+  HeadacheIntensityField,
+  MedicationsListField,
+  MigraineSymptomsField,
+  OtherSymptomsListField,
+  PainSeverityField,
+} from "@/components/checkin/fields";
 import type { EpisodeDraft } from "@/lib/checkinDraft";
 import styles from "../CheckInForm.module.scss";
 

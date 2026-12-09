@@ -1,9 +1,11 @@
 "use client";
 
-import { DidExerciseField } from "@/components/checkin/fields/DidExerciseField";
-import { ExerciseDurationField } from "@/components/checkin/fields/ExerciseDurationField";
-import { ExerciseIntensityField } from "@/components/checkin/fields/ExerciseIntensityField";
-import { WaterLitresField } from "@/components/checkin/fields/WaterLitresField";
+import {
+  DidExerciseField,
+  ExerciseDurationField,
+  ExerciseIntensityField,
+  WaterLitresField,
+} from "@/components/checkin/fields";
 import type { DailyLogDraft } from "@/lib/checkinDraft";
 import styles from "../CheckInForm.module.scss";
 

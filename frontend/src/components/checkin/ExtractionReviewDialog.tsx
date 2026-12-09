@@ -6,14 +6,16 @@ import type {
   SymptomDraft,
 } from "@/components/checkin/checkinOptions";
 import { FreeTextUpdateReviewDailyFields } from "@/components/checkin/FreeTextUpdateReviewDailyFields";
-import { DurationField } from "@/components/checkin/fields/DurationField";
-import { HeadacheIntensityField } from "@/components/checkin/fields/HeadacheIntensityField";
-import { HeadStatusField } from "@/components/checkin/fields/HeadStatusField";
-import { MealCard } from "@/components/checkin/fields/MealCard";
-import { MedicationCard } from "@/components/checkin/fields/MedicationCard";
-import { MigraineSymptomsField } from "@/components/checkin/fields/MigraineSymptomsField";
-import { PainSeverityField } from "@/components/checkin/fields/PainSeverityField";
-import { SymptomCard } from "@/components/checkin/fields/SymptomCard";
+import {
+  DurationField,
+  HeadacheIntensityField,
+  HeadStatusField,
+  MealCard,
+  MedicationCard,
+  MigraineSymptomsField,
+  PainSeverityField,
+  SymptomCard,
+} from "@/components/checkin/fields";
 import { Button } from "@/components/form/FormFields";
 import type { DailyLogDraft, EpisodeDraft } from "@/lib/checkinDraft";
 import type { FreeTextUpdateReviewDraft } from "@/lib/freeTextUpdateReviewDraft";

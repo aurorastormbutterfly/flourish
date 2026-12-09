@@ -1,10 +1,12 @@
 "use client";
 
-import { BedtimeField } from "@/components/checkin/fields/BedtimeField";
-import { NightWakeupsField } from "@/components/checkin/fields/NightWakeupsField";
-import { SleepHoursField } from "@/components/checkin/fields/SleepHoursField";
-import { SleepQualityField } from "@/components/checkin/fields/SleepQualityField";
-import { WokeInNightField } from "@/components/checkin/fields/WokeInNightField";
+import {
+  BedtimeField,
+  NightWakeupsField,
+  SleepHoursField,
+  SleepQualityField,
+  WokeInNightField,
+} from "@/components/checkin/fields";
 import type { DailyLogDraft } from "@/lib/checkinDraft";
 import styles from "../CheckInForm.module.scss";
 

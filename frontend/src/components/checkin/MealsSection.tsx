@@ -1,6 +1,6 @@
 "use client";
 
-import { MealCard } from "@/components/checkin/fields/MealCard";
+import { MealCard } from "@/components/checkin/fields";
 import { Button, type SelectOption } from "@/components/form/FormFields";
 import { createEmptyMeal } from "@/lib/checkinDraft";
 import {
