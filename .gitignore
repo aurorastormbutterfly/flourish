@@ -35,3 +35,6 @@ pnpm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Local private study and code-review notes
+dev-notes/
