@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
@@ -45,7 +45,7 @@ export function AuthForm({ mode, initialError = null }: AuthFormProps) {
     return null;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
 

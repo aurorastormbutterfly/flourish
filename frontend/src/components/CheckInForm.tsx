@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 
 import { CheckInDialogs } from "@/components/checkin/CheckInDialogs";
 import {
@@ -11,31 +11,23 @@ import { EpisodeDetailsSection } from "@/components/checkin/EpisodeDetailsSectio
 import { ExtractionReviewDialog } from "@/components/checkin/ExtractionReviewDialog";
 import { FreeTextNoteSection } from "@/components/checkin/FreeTextNoteSection";
 import { HEAD_STATUS_OPTIONS } from "@/components/checkin/checkinOptions";
+import { useCheckInSubmission } from "@/components/checkin/useCheckInSubmission";
+import { useFreeTextExtraction } from "@/components/checkin/useFreeTextExtraction";
 import { Button } from "@/components/form/FormFields";
-import { ApiError } from "@/lib/api";
 import {
   buildCheckInPayload,
   buildExtractionReviewPayload,
-  createExtractionReviewDraft,
   createInitialDailyLogDraft,
   createInitialEpisodeDraft,
   type DailyLogDraft,
   type EpisodeDraft,
-  type ExtractedReviewDraft,
 } from "@/lib/checkinDraft";
-import {
-  CheckInConflictError,
-  type CheckInCreatePayload,
-  type CheckInExtractionResponse,
-  type EpisodeStatus,
-  type FieldConflict,
+import type {
+  CheckInCreatePayload,
+  CheckInExtractionResponse,
+  EpisodeStatus,
 } from "@/lib/checkins";
-import {
-  findDuplicateMealTypeMatch,
-  type DuplicateMealMatch,
-  type LoggedMeal,
-  type MealDraft,
-} from "@/lib/meals";
+import type { LoggedMeal } from "@/lib/meals";
 import styles from "./CheckInForm.module.scss";
 
 type ManualSectionId = "symptoms" | DailyLogGroupId;
@@ -72,29 +64,12 @@ export function CheckInForm({
   const [dailyLogDraft, setDailyLogDraft] = useState<DailyLogDraft>(() =>
     createInitialDailyLogDraft(suggestedCycleDay),
   );
-  const [freeTextNote, setFreeTextNote] = useState("");
-  const [isExtracting, setIsExtracting] = useState(false);
-  const [extractionError, setExtractionError] = useState<string | null>(null);
-  const [pendingReviewDraft, setPendingReviewDraft] =
-    useState<ExtractedReviewDraft | null>(null);
-  const [reviewValidationError, setReviewValidationError] = useState<
-    string | null
-  >(null);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [pendingConflicts, setPendingConflicts] = useState<FieldConflict[]>([]);
-  const [pendingPayload, setPendingPayload] =
-    useState<CheckInCreatePayload | null>(null);
-  const [pendingMealMatch, setPendingMealMatch] =
-    useState<DuplicateMealMatch | null>(null);
-  const [resolvedMealDrafts, setResolvedMealDrafts] = useState<
-    MealDraft[] | null
-  >(null);
-  const [acknowledgedDuplicateIds, setAcknowledgedDuplicateIds] = useState<
-    ReadonlySet<string>
-  >(() => new Set());
+  const submission = useCheckInSubmission({ todayMeals, onSubmitCheckIn });
+  const extraction = useFreeTextExtraction({
+    onExtractNote,
+    onBeforeExtract: submission.clearFeedback,
+  });
 
   useEffect(() => {
     if (suggestedCycleDay !== null) {
@@ -105,14 +80,6 @@ export function CheckInForm({
       );
     }
   }, [suggestedCycleDay]);
-
-  function updateEpisodeDraft(patch: Partial<EpisodeDraft>) {
-    setEpisodeDraft((current) => ({ ...current, ...patch }));
-  }
-
-  function updateDailyLogDraft(patch: Partial<DailyLogDraft>) {
-    setDailyLogDraft((current) => ({ ...current, ...patch }));
-  }
 
   function handleToggleStatus(targetStatus: EpisodeStatus) {
     setEpisodeDraft((current) => {
@@ -128,201 +95,37 @@ export function CheckInForm({
     });
   }
 
-  function resetDuplicateMealQueue() {
-    setPendingMealMatch(null);
-    setResolvedMealDrafts(null);
-    setAcknowledgedDuplicateIds(new Set());
-  }
-
-  function handleNoteChange(nextNote: string) {
-    setFreeTextNote(nextNote);
-    setExtractionError(null);
-  }
-
-  async function handleExtractNote() {
-    if (!onExtractNote || !freeTextNote.trim()) {
+  function handleConfirmReview() {
+    const review = extraction.pendingReviewDraft;
+    if (review === null) {
       return;
     }
-    setIsExtracting(true);
-    setExtractionError(null);
-    setReviewValidationError(null);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      const extracted = await onExtractNote(freeTextNote.trim());
-      setPendingReviewDraft(createExtractionReviewDraft(extracted));
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setExtractionError(error.message);
-      } else {
-        setExtractionError(
-          "Unable to extract details from your note right now. You can still fill in the form below.",
-        );
-      }
-    } finally {
-      setIsExtracting(false);
-    }
+    extraction.setReviewValidationError(null);
+    void submission.submitFlow({
+      meals: review.dailyLog.meals,
+      buildPayload: (mealsOverride) =>
+        buildExtractionReviewPayload(review, todayMeals, mealsOverride),
+      onValidationError: extraction.setReviewValidationError,
+      onConflict: extraction.dismissReview,
+      onSuccess: extraction.clearAfterSave,
+    });
   }
 
-  async function submitPayload(
-    payload: CheckInCreatePayload,
-    options: { fromFreeText?: boolean } = {},
-  ) {
-    setIsSubmitting(true);
-    try {
-      await onSubmitCheckIn(payload);
-      setPendingConflicts([]);
-      setPendingPayload(null);
-      resetDuplicateMealQueue();
-      if (options.fromFreeText) {
-        setPendingReviewDraft(null);
-        setReviewValidationError(null);
-        setFreeTextNote("");
-        setExtractionError(null);
-      } else {
+  function handleManualSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submission.submitFlow({
+      meals: dailyLogDraft.meals,
+      buildPayload: (mealsOverride) =>
+        buildCheckInPayload(episodeDraft, dailyLogDraft, todayMeals, mealsOverride),
+      onSuccess: () => {
         setEpisodeDraft(createInitialEpisodeDraft());
         setDailyLogDraft((current) => ({
           ...createInitialDailyLogDraft(suggestedCycleDay),
           cycleDay: current.cycleDay,
         }));
         setActiveManualSection(null);
-      }
-      setSuccessMessage("Check-in saved.");
-    } catch (error) {
-      if (error instanceof CheckInConflictError) {
-        setPendingReviewDraft(null);
-        setPendingConflicts(error.conflicts);
-        setPendingPayload(payload);
-      } else if (error instanceof ApiError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage("Unable to save your check-in. Please try again.");
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function validateAndSubmit(mealDraftsOverride?: MealDraft[]) {
-    if (pendingReviewDraft !== null) {
-      const builtReview = buildExtractionReviewPayload(
-        pendingReviewDraft,
-        todayMeals,
-        mealDraftsOverride,
-      );
-      if (!builtReview.ok) {
-        setReviewValidationError(builtReview.error);
-        return;
-      }
-      await submitPayload(builtReview.payload, { fromFreeText: true });
-      return;
-    }
-
-    const built = buildCheckInPayload(
-      episodeDraft,
-      dailyLogDraft,
-      todayMeals,
-      mealDraftsOverride,
-    );
-    if (!built.ok) {
-      setErrorMessage(built.error);
-      return;
-    }
-    await submitPayload(built.payload);
-  }
-
-  async function handleConfirmReview() {
-    if (pendingReviewDraft === null) {
-      return;
-    }
-    setReviewValidationError(null);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-
-    const duplicateMatch = findDuplicateMealTypeMatch(
-      todayMeals,
-      pendingReviewDraft.dailyLog.meals,
-    );
-    if (duplicateMatch !== null) {
-      setResolvedMealDrafts(pendingReviewDraft.dailyLog.meals);
-      setPendingMealMatch(duplicateMatch);
-      return;
-    }
-
-    await validateAndSubmit();
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setPendingConflicts([]);
-    setPendingPayload(null);
-    resetDuplicateMealQueue();
-
-    const duplicateMatch = findDuplicateMealTypeMatch(
-      todayMeals,
-      dailyLogDraft.meals,
-    );
-    if (duplicateMatch !== null) {
-      setResolvedMealDrafts(dailyLogDraft.meals);
-      setPendingMealMatch(duplicateMatch);
-      return;
-    }
-
-    await validateAndSubmit();
-  }
-
-  async function handleResolveDuplicateMeal(
-    resolution: "add_to_existing" | "keep_separate",
-  ) {
-    if (pendingMealMatch === null) {
-      return;
-    }
-
-    const workingDrafts = resolvedMealDrafts ?? dailyLogDraft.meals;
-    const nextDrafts: MealDraft[] =
-      resolution === "add_to_existing"
-        ? workingDrafts.map((draft) =>
-            draft.id === pendingMealMatch.draftId
-              ? {
-                  ...draft,
-                  updateExisting: true,
-                  targetMealIndex: pendingMealMatch.existingIndex,
-                  updateMode: "add",
-                }
-              : draft,
-          )
-        : workingDrafts;
-
-    const nextAcknowledged = new Set(acknowledgedDuplicateIds);
-    nextAcknowledged.add(pendingMealMatch.draftId);
-
-    const nextDuplicate = findDuplicateMealTypeMatch(
-      todayMeals,
-      nextDrafts,
-      nextAcknowledged,
-    );
-    if (nextDuplicate !== null) {
-      setResolvedMealDrafts(nextDrafts);
-      setAcknowledgedDuplicateIds(nextAcknowledged);
-      setPendingMealMatch(nextDuplicate);
-      return;
-    }
-
-    resetDuplicateMealQueue();
-    await validateAndSubmit(nextDrafts);
-  }
-
-  async function handleConfirmReplace() {
-    if (pendingPayload === null) {
-      return;
-    }
-    setErrorMessage(null);
-    await submitPayload(
-      { ...pendingPayload, on_conflict: "replace" },
-      { fromFreeText: pendingPayload.source === "free_text" },
-    );
+      },
+    });
   }
 
   return (
@@ -331,61 +134,56 @@ export function CheckInForm({
         Log a check-in
       </h2>
 
-      {errorMessage !== null && (
+      {submission.errorMessage !== null && (
         <div
           className={`${styles.statusAlert} ${styles.statusError}`}
           role="alert"
         >
-          {errorMessage}
+          {submission.errorMessage}
         </div>
       )}
 
-      {successMessage !== null && (
+      {submission.successMessage !== null && (
         <div
           className={`${styles.statusAlert} ${styles.statusSuccess}`}
           role="status"
         >
-          {successMessage}
+          {submission.successMessage}
         </div>
       )}
 
-      {pendingReviewDraft !== null && pendingMealMatch === null && (
-        <ExtractionReviewDialog
-          review={pendingReviewDraft}
-          isSubmitting={isSubmitting}
-          validationError={reviewValidationError}
-          onChange={setPendingReviewDraft}
-          onConfirm={() => void handleConfirmReview()}
-          onCancel={() => {
-            setPendingReviewDraft(null);
-            setReviewValidationError(null);
-          }}
-        />
-      )}
+      {extraction.pendingReviewDraft !== null &&
+        submission.pendingMealMatch === null && (
+          <ExtractionReviewDialog
+            review={extraction.pendingReviewDraft}
+            isSubmitting={submission.isSubmitting}
+            validationError={extraction.reviewValidationError}
+            onChange={extraction.setPendingReviewDraft}
+            onConfirm={handleConfirmReview}
+            onCancel={extraction.dismissReview}
+          />
+        )}
 
       <CheckInDialogs
-        pendingMealMatch={pendingMealMatch}
-        pendingConflicts={pendingConflicts}
-        isSubmitting={isSubmitting}
+        pendingMealMatch={submission.pendingMealMatch}
+        pendingConflicts={submission.pendingConflicts}
+        isSubmitting={submission.isSubmitting}
         onResolveMeal={(resolution) =>
-          void handleResolveDuplicateMeal(resolution)
+          void submission.resolveDuplicateMeal(resolution)
         }
-        onCancelMeal={resetDuplicateMealQueue}
-        onConfirmReplace={() => void handleConfirmReplace()}
-        onCancelReplace={() => {
-          setPendingConflicts([]);
-          setPendingPayload(null);
-        }}
+        onCancelMeal={submission.cancelDuplicateMeal}
+        onConfirmReplace={() => void submission.confirmReplaceConflict()}
+        onCancelReplace={submission.cancelConflictModal}
       />
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form className={styles.form} onSubmit={handleManualSubmit} noValidate>
         {onExtractNote !== undefined && (
           <FreeTextNoteSection
-            noteText={freeTextNote}
-            isExtracting={isExtracting}
-            extractionError={extractionError}
-            onNoteChange={handleNoteChange}
-            onExtract={() => void handleExtractNote()}
+            noteText={extraction.noteText}
+            isExtracting={extraction.isExtracting}
+            extractionError={extraction.extractionError}
+            onNoteChange={extraction.handleNoteChange}
+            onExtract={() => void extraction.extractNote()}
           />
         )}
 
@@ -445,7 +243,9 @@ export function CheckInForm({
 
                 <EpisodeDetailsSection
                   draft={episodeDraft}
-                  onChange={updateEpisodeDraft}
+                  onChange={(patch) =>
+                    setEpisodeDraft((current) => ({ ...current, ...patch }))
+                  }
                 />
               </>
             ) : (
@@ -453,17 +253,19 @@ export function CheckInForm({
                 draft={dailyLogDraft}
                 todayMeals={todayMeals}
                 activeGroup={activeManualSection}
-                onChange={updateDailyLogDraft}
+                onChange={(patch) =>
+                  setDailyLogDraft((current) => ({ ...current, ...patch }))
+                }
               />
             )}
 
             <Button
               type="submit"
               variant="primary"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
+              disabled={submission.isSubmitting}
+              aria-busy={submission.isSubmitting}
             >
-              {isSubmitting ? "Saving..." : "Save check-in"}
+              {submission.isSubmitting ? "Saving..." : "Save check-in"}
             </Button>
           </div>
         )}

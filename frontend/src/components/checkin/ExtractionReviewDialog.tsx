@@ -9,12 +9,13 @@ import {
 import {
   HEAD_STATUS_OPTIONS,
   HEADACHE_INTENSITY_OPTIONS,
-  MEAL_TYPE_OPTIONS,
-  MEDICATION_RESPONSE_OPTIONS,
   type MedicationDraft,
-  type MedicationResponse,
   type SymptomDraft,
 } from "@/components/checkin/checkinOptions";
+import { DurationField } from "@/components/checkin/fields/DurationField";
+import { MealCard } from "@/components/checkin/fields/MealCard";
+import { MedicationCard } from "@/components/checkin/fields/MedicationCard";
+import { SymptomCard } from "@/components/checkin/fields/SymptomCard";
 import { ConfigField } from "@/components/form/ConfigField";
 import {
   Button,
@@ -28,7 +29,7 @@ import type {
   ExtractedReviewDraft,
 } from "@/lib/checkinDraft";
 import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkins";
-import type { MealDraft, MealType } from "@/lib/meals";
+import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";
 
 const ALL_DAILY_FIELD_CONFIGS = [
@@ -61,16 +62,20 @@ export function ExtractionReviewDialog({
     onChange({ ...review, dailyLog: { ...review.dailyLog, ...patch } });
   }
 
-  function updateMedication(index: number, patch: Partial<MedicationDraft>) {
-    const nextMedications = review.episode.medications.map((entry, idx) =>
-      idx === index ? { ...entry, ...patch } : entry,
-    );
-    updateEpisode({ medications: nextMedications });
+  function updateMedication(
+    medicationId: string,
+    patch: Partial<MedicationDraft>,
+  ) {
+    updateEpisode({
+      medications: review.episode.medications.map((entry) =>
+        entry.id === medicationId ? { ...entry, ...patch } : entry,
+      ),
+    });
   }
 
-  function removeMedication(index: number) {
+  function removeMedication(medicationId: string) {
     const remaining = review.episode.medications.filter(
-      (_, idx) => idx !== index,
+      (entry) => entry.id !== medicationId,
     );
     updateEpisode({
       medications: remaining,
@@ -78,31 +83,19 @@ export function ExtractionReviewDialog({
     });
   }
 
-  function updateSymptom(index: number, patch: Partial<SymptomDraft>) {
-    const nextSymptoms = review.episode.otherSymptoms.map((entry, idx) =>
-      idx === index ? { ...entry, ...patch } : entry,
-    );
-    updateEpisode({ otherSymptoms: nextSymptoms });
-  }
-
-  function removeSymptom(index: number) {
+  function updateSymptom(symptomId: string, patch: Partial<SymptomDraft>) {
     updateEpisode({
-      otherSymptoms: review.episode.otherSymptoms.filter(
-        (_, idx) => idx !== index,
+      otherSymptoms: review.episode.otherSymptoms.map((entry) =>
+        entry.id === symptomId ? { ...entry, ...patch } : entry,
       ),
     });
   }
 
-  function updateMeal(index: number, patch: Partial<MealDraft>) {
-    const nextMeals = review.dailyLog.meals.map((meal, idx) =>
-      idx === index ? { ...meal, ...patch } : meal,
-    );
-    updateDailyLog({ meals: nextMeals });
-  }
-
-  function removeMeal(index: number) {
+  function updateMeal(mealId: string, patch: Partial<MealDraft>) {
     updateDailyLog({
-      meals: review.dailyLog.meals.filter((_, idx) => idx !== index),
+      meals: review.dailyLog.meals.map((meal) =>
+        meal.id === mealId ? { ...meal, ...patch } : meal,
+      ),
     });
   }
 
@@ -208,46 +201,32 @@ export function ExtractionReviewDialog({
             )}
 
           {review.hasDurationHours && (
-            <TextField
+            <DurationField
               id="review-duration-hours"
               label="Duration (hours)"
-              type="number"
-              min={0}
-              max={168}
-              step={0.25}
               value={review.episode.durationHours}
-              onChange={(nextValue) =>
-                updateEpisode({ durationHours: nextValue })
-              }
+              onChange={(durationHours) => updateEpisode({ durationHours })}
             />
           )}
 
           {review.hasDurationPreMeds && (
-            <TextField
+            <DurationField
               id="review-duration-pre-meds"
               label="Before meds (hours)"
-              type="number"
-              min={0}
-              max={168}
-              step={0.25}
               value={review.episode.durationPreMedsHours}
-              onChange={(nextValue) =>
-                updateEpisode({ durationPreMedsHours: nextValue })
+              onChange={(durationPreMedsHours) =>
+                updateEpisode({ durationPreMedsHours })
               }
             />
           )}
 
           {review.hasDurationPostMeds && (
-            <TextField
+            <DurationField
               id="review-duration-post-meds"
               label="After meds (hours)"
-              type="number"
-              min={0}
-              max={168}
-              step={0.25}
               value={review.episode.durationPostMedsHours}
-              onChange={(nextValue) =>
-                updateEpisode({ durationPostMedsHours: nextValue })
+              onChange={(durationPostMedsHours) =>
+                updateEpisode({ durationPostMedsHours })
               }
             />
           )}
@@ -271,9 +250,7 @@ export function ExtractionReviewDialog({
               max={40}
               step={1}
               value={review.dailyLog.cycleDay}
-              onChange={(nextValue) =>
-                updateDailyLog({ cycleDay: nextValue })
-              }
+              onChange={(cycleDay) => updateDailyLog({ cycleDay })}
             />
           )}
         </div>
@@ -295,40 +272,15 @@ export function ExtractionReviewDialog({
       {hasExtractedMedications && (
         <div className={styles.subSection}>
           <p className={styles.subHeading}>Medications</p>
-          {review.episode.medications.map((medication, index) => (
-            <div key={medication.id} className={styles.itemCard}>
-              <TextField
-                id={`review-med-name-${medication.id}`}
-                label="Medication name"
-                value={medication.name}
-                onChange={(nextValue) =>
-                  updateMedication(index, { name: nextValue })
-                }
-              />
-              <TextField
-                id={`review-med-dose-${medication.id}`}
-                label="Dose"
-                value={medication.dose}
-                onChange={(nextValue) =>
-                  updateMedication(index, { dose: nextValue })
-                }
-              />
-              <SelectField<MedicationResponse>
-                id={`review-med-responsive-${medication.id}`}
-                label="Responsive"
-                value={medication.responsive}
-                options={MEDICATION_RESPONSE_OPTIONS}
-                onChange={(nextValue) =>
-                  updateMedication(index, { responsive: nextValue })
-                }
-              />
-              <Button
-                variant="danger"
-                onClick={() => removeMedication(index)}
-              >
-                Remove
-              </Button>
-            </div>
+          {review.episode.medications.map((medication) => (
+            <MedicationCard
+              key={medication.id}
+              medication={medication}
+              idPrefix="review-"
+              className={styles.itemCard}
+              onChange={(patch) => updateMedication(medication.id, patch)}
+              onRemove={() => removeMedication(medication.id)}
+            />
           ))}
         </div>
       )}
@@ -336,28 +288,21 @@ export function ExtractionReviewDialog({
       {review.episode.otherSymptoms.length > 0 && (
         <div className={styles.subSection}>
           <p className={styles.subHeading}>Other symptoms</p>
-          {review.episode.otherSymptoms.map((symptom, index) => (
-            <div key={symptom.id} className={styles.itemCard}>
-              <TextField
-                id={`review-sym-name-${symptom.id}`}
-                label="Symptom name"
-                value={symptom.key}
-                onChange={(nextValue) =>
-                  updateSymptom(index, { key: nextValue })
-                }
-              />
-              <TextField
-                id={`review-sym-detail-${symptom.id}`}
-                label="Symptom detail"
-                value={symptom.value}
-                onChange={(nextValue) =>
-                  updateSymptom(index, { value: nextValue })
-                }
-              />
-              <Button variant="danger" onClick={() => removeSymptom(index)}>
-                Remove
-              </Button>
-            </div>
+          {review.episode.otherSymptoms.map((symptom) => (
+            <SymptomCard
+              key={symptom.id}
+              symptom={symptom}
+              idPrefix="review-"
+              className={styles.itemCard}
+              onChange={(patch) => updateSymptom(symptom.id, patch)}
+              onRemove={() =>
+                updateEpisode({
+                  otherSymptoms: review.episode.otherSymptoms.filter(
+                    (entry) => entry.id !== symptom.id,
+                  ),
+                })
+              }
+            />
           ))}
         </div>
       )}
@@ -365,39 +310,21 @@ export function ExtractionReviewDialog({
       {review.hasMeals && review.dailyLog.meals.length > 0 && (
         <div className={styles.subSection}>
           <p className={styles.subHeading}>Meals</p>
-          {review.dailyLog.meals.map((meal, index) => (
-            <div key={meal.id} className={styles.itemCard}>
-              <SelectField<MealType>
-                id={`review-meal-type-${meal.id}`}
-                label="Meal type"
-                value={meal.type}
-                options={MEAL_TYPE_OPTIONS}
-                onChange={(nextValue) =>
-                  updateMeal(index, { type: nextValue })
-                }
-              />
-              <TextField
-                id={`review-meal-time-${meal.id}`}
-                label="Meal time"
-                type="time"
-                value={meal.time}
-                onChange={(nextValue) =>
-                  updateMeal(index, { time: nextValue })
-                }
-              />
-              <TextField
-                id={`review-meal-food-${meal.id}`}
-                label="Food eaten"
-                fullWidth
-                value={meal.food}
-                onChange={(nextValue) =>
-                  updateMeal(index, { food: nextValue })
-                }
-              />
-              <Button variant="danger" onClick={() => removeMeal(index)}>
-                Remove
-              </Button>
-            </div>
+          {review.dailyLog.meals.map((meal) => (
+            <MealCard
+              key={meal.id}
+              meal={meal}
+              idPrefix="review-"
+              className={styles.itemCard}
+              onChange={(patch) => updateMeal(meal.id, patch)}
+              onRemove={() =>
+                updateDailyLog({
+                  meals: review.dailyLog.meals.filter(
+                    (entry) => entry.id !== meal.id,
+                  ),
+                })
+              }
+            />
           ))}
         </div>
       )}

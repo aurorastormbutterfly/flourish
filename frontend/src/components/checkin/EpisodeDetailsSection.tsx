@@ -1,10 +1,11 @@
 "use client";
 
+import { DurationField } from "@/components/checkin/fields/DurationField";
+import { MedicationCard } from "@/components/checkin/fields/MedicationCard";
+import { SymptomCard } from "@/components/checkin/fields/SymptomCard";
 import {
   Button,
   CheckboxField,
-  SelectField,
-  TextField,
   type SelectOption,
 } from "@/components/form/FormFields";
 import {
@@ -18,7 +19,6 @@ import { MIGRAINE_SYMPTOM_FLAGS } from "./checkinConfig";
 import {
   COMMON_PAINKILLERS,
   HEADACHE_INTENSITY_OPTIONS,
-  MEDICATION_RESPONSE_OPTIONS,
   type MedicationDraft,
   type SymptomDraft,
 } from "./checkinOptions";
@@ -143,25 +143,17 @@ export function EpisodeDetailsSection({
       {draft.medicationTaken ? (
         <>
           <div className={styles.fieldGrid}>
-            <TextField
+            <DurationField
               id="duration-pre-meds-input"
               label="Duration before meds (hours)"
-              type="number"
-              min={0}
-              max={168}
-              step={0.25}
               value={draft.durationPreMedsHours}
               onChange={(durationPreMedsHours) =>
                 onChange({ durationPreMedsHours })
               }
             />
-            <TextField
+            <DurationField
               id="duration-post-meds-input"
               label="Duration after meds (hours)"
-              type="number"
-              min={0}
-              max={168}
-              step={0.25}
               value={draft.durationPostMedsHours}
               onChange={(durationPostMedsHours) =>
                 onChange({ durationPostMedsHours })
@@ -177,59 +169,26 @@ export function EpisodeDetailsSection({
 
           <div className={styles.subList}>
             {draft.medications.map((medication, index) => (
-              <div key={medication.id} className={styles.subCard}>
-                <SelectField
-                  id={`med-type-${medication.id}`}
-                  label="Medication type"
-                  value={medication.category}
-                  options={medicationTypeOptions}
-                  onChange={(category) =>
-                    updateMedication(medication.id, { category })
-                  }
-                />
-                <TextField
-                  id={`med-name-${medication.id}`}
-                  label="Medication name"
-                  list="common-painkillers"
-                  placeholder={
-                    medication.category === "triptan"
-                      ? "e.g. Sumatriptan"
-                      : "e.g. Ibuprofen"
-                  }
-                  value={medication.name}
-                  onChange={(name) => updateMedication(medication.id, { name })}
-                />
-                <TextField
-                  id={`med-dose-${medication.id}`}
-                  label="Dose"
-                  placeholder="e.g. 400mg"
-                  value={medication.dose}
-                  onChange={(dose) => updateMedication(medication.id, { dose })}
-                />
-                <SelectField
-                  id={`med-responsive-${medication.id}`}
-                  label="Responsive"
-                  value={medication.responsive}
-                  options={MEDICATION_RESPONSE_OPTIONS}
-                  onChange={(responsive) =>
-                    updateMedication(medication.id, { responsive })
-                  }
-                />
-                {index > 0 && (
-                  <Button
-                    variant="danger"
-                    onClick={() =>
-                      onChange({
-                        medications: draft.medications.filter(
-                          (item) => item.id !== medication.id,
-                        ),
-                      })
-                    }
-                  >
-                    Remove medication
-                  </Button>
-                )}
-              </div>
+              <MedicationCard
+                key={medication.id}
+                medication={medication}
+                idPrefix=""
+                className={styles.subCard}
+                categoryOptions={medicationTypeOptions}
+                datalistId="common-painkillers"
+                removeLabel="Remove medication"
+                onChange={(patch) => updateMedication(medication.id, patch)}
+                onRemove={
+                  index > 0
+                    ? () =>
+                        onChange({
+                          medications: draft.medications.filter(
+                            (item) => item.id !== medication.id,
+                          ),
+                        })
+                    : undefined
+                }
+              />
             ))}
 
             <Button
@@ -248,13 +207,9 @@ export function EpisodeDetailsSection({
           </div>
         </>
       ) : (
-        <TextField
+        <DurationField
           id="duration-single-input"
           label="Duration (hours)"
-          type="number"
-          min={0}
-          max={168}
-          step={0.25}
           value={draft.durationHours}
           onChange={(durationHours) => onChange({ durationHours })}
         />
@@ -263,34 +218,21 @@ export function EpisodeDetailsSection({
       {isMigraine && (
         <div className={styles.subList}>
           {draft.otherSymptoms.map((symptom) => (
-            <div key={symptom.id} className={styles.subCard}>
-              <TextField
-                id={`symptom-key-${symptom.id}`}
-                label="Symptom name"
-                placeholder="e.g. Light sensitivity"
-                value={symptom.key}
-                onChange={(key) => updateSymptom(symptom.id, { key })}
-              />
-              <TextField
-                id={`symptom-value-${symptom.id}`}
-                label="Symptom detail"
-                placeholder="e.g. High"
-                value={symptom.value}
-                onChange={(value) => updateSymptom(symptom.id, { value })}
-              />
-              <Button
-                variant="danger"
-                onClick={() =>
-                  onChange({
-                    otherSymptoms: draft.otherSymptoms.filter(
-                      (item) => item.id !== symptom.id,
-                    ),
-                  })
-                }
-              >
-                Remove symptom
-              </Button>
-            </div>
+            <SymptomCard
+              key={symptom.id}
+              symptom={symptom}
+              idPrefix=""
+              className={styles.subCard}
+              removeLabel="Remove symptom"
+              onChange={(patch) => updateSymptom(symptom.id, patch)}
+              onRemove={() =>
+                onChange({
+                  otherSymptoms: draft.otherSymptoms.filter(
+                    (item) => item.id !== symptom.id,
+                  ),
+                })
+              }
+            />
           ))}
 
           <Button
