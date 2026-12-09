@@ -141,7 +141,6 @@ class CheckInCreate(BaseModel):
 
 class FieldConflict(BaseModel):
     field: str
-    label: str
     existing_value: Any
     incoming_value: Any
 

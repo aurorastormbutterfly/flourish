@@ -160,7 +160,6 @@ describe("CheckInForm", () => {
         new CheckInConflictError("Conflicting values found", [
           {
             field: "sleep_hours",
-            label: "Sleep (hours)",
             existing_value: 7,
             incoming_value: 6.5,
           },
@@ -290,7 +289,6 @@ describe("CheckInForm", () => {
         new CheckInConflictError("Conflicting values", [
           {
             field: "sleep_hours",
-            label: "Sleep (hours)",
             existing_value: 7,
             incoming_value: 6.5,
           },

@@ -3,33 +3,6 @@ from typing import Any
 from app.models.checkin import CheckIn
 from app.schemas.checkin import CheckInCreate, FieldConflict
 
-FIELD_LABELS: dict[str, str] = {
-    "episode_status": "Head status",
-    "pain_severity": "Pain severity",
-    "intensity": "Headache intensity",
-    "with_aura": "With aura",
-    "nausea": "Nausea",
-    "vomiting": "Vomiting",
-    "medication_taken": "Medication taken",
-    "medications": "Medications",
-    "duration_hours": "Episode duration (hours)",
-    "duration_pre_meds_hours": "Duration before meds (hours)",
-    "duration_post_meds_hours": "Duration after meds (hours)",
-    "other_symptoms": "Other symptoms",
-    "sleep_hours": "Sleep (hours)",
-    "cycle_day": "Cycle day",
-    "bedtime": "Bedtime (approx.)",
-    "sleep_quality": "Sleep quality",
-    "woke_in_night": "Woke up in the night",
-    "night_wakeups": "Approx. times woken",
-    "water_litres": "Water / fluids (litres)",
-    "exercise_aerobic_mins": "Aerobic / cardio (mins)",
-    "exercise_anaerobic_mins": "Anaerobic / strength & stretching (mins)",
-    "exercise_intensity": "Exercise intensity",
-    "day_type": "Day type",
-    "stress_level": "Stress level",
-}
-
 TOP_LEVEL_CONFLICT_FIELDS: tuple[str, ...] = (
     "episode_status",
     "pain_severity",
@@ -51,10 +24,6 @@ class CheckInConflictError(Exception):
         self.conflicts = conflicts
 
 
-def _label_for_field(field_name: str) -> str:
-    return FIELD_LABELS.get(field_name, field_name.replace("_", " ").capitalize())
-
-
 def _detect_top_level_field_conflicts(
     existing: CheckIn,
     payload: CheckInCreate,
@@ -71,7 +40,6 @@ def _detect_top_level_field_conflicts(
             conflicts.append(
                 FieldConflict(
                     field=field_name,
-                    label=_label_for_field(field_name),
                     existing_value=existing_value,
                     incoming_value=incoming_value,
                 )
@@ -98,7 +66,6 @@ def _detect_dict_conflicts(
             conflicts.append(
                 FieldConflict(
                     field=field_name,
-                    label=_label_for_field(field_name),
                     existing_value=existing_value,
                     incoming_value=incoming_value,
                 )

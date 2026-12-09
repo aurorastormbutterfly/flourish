@@ -5,6 +5,7 @@ import { Button } from "@/components/form/FormFields";
 import { formatConflictValue, type FieldConflict } from "@/lib/checkins";
 import { formatMealTypeLabel, type DuplicateMealMatch } from "@/lib/meals";
 import styles from "../CheckInForm.module.scss";
+import { getCheckInFieldLabel } from "./checkinConfig";
 
 interface CheckInDialogsProps {
   pendingMealMatch: DuplicateMealMatch | null;
@@ -98,7 +99,8 @@ export function CheckInDialogs({
           <ul className={styles.conflictList}>
             {pendingConflicts.map((conflict) => (
               <li key={conflict.field}>
-                <strong>{conflict.label}:</strong> currently{" "}
+                <strong>{getCheckInFieldLabel(conflict.field)}:</strong>{" "}
+                currently{" "}
                 {formatConflictValue(conflict.existing_value)}, new value{" "}
                 {formatConflictValue(conflict.incoming_value)}
               </li>

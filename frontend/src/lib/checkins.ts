@@ -46,7 +46,6 @@ export interface EpisodeDetails {
 
 export interface FieldConflict {
   field: string;
-  label: string;
   existing_value: unknown;
   incoming_value: unknown;
 }
