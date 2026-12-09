@@ -18,6 +18,7 @@ export class DashboardPage {
 
   async waitUntilReady(): Promise<void> {
     await expect(this.page).toHaveURL(/\/dashboard/);
+    await expect(this.historySection).toBeVisible();
     await expect(
       this.historySection.getByText("Loading your check-ins..."),
     ).toBeHidden();
@@ -40,6 +41,9 @@ export class DashboardPage {
     });
     const currentCount = await deleteButtons.count();
     await deleteButtons.first().click();
+    await expect(
+      this.historySection.getByText("Loading your check-ins..."),
+    ).toBeHidden();
     await expect(deleteButtons).toHaveCount(currentCount - 1);
   }
 
@@ -50,6 +54,7 @@ export class DashboardPage {
     while ((await deleteButtons.count()) > 0) {
       await this.deleteFirstCheckIn();
     }
+    await this.expectEmptyHistory();
   }
 
   async expectEmptyHistory(): Promise<void> {
