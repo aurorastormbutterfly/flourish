@@ -13,17 +13,6 @@ export interface UntrackedFactor {
   reason: string | null;
 }
 
-export interface CheckInExtractionResponse {
-  raw_text: string;
-  episode_status: EpisodeStatus | null;
-  pain_severity: number | null;
-  episode_details: EpisodeDetails;
-  sleep_hours: number | null;
-  cycle_day: number | null;
-  custom_fields: Record<string, unknown>;
-  untracked_factors: UntrackedFactor[];
-}
-
 export interface MedicationEntry {
   category: MedicationCategory;
   name: string | null;
@@ -44,6 +33,41 @@ export interface EpisodeDetails {
   other_symptoms?: Record<string, string>;
 }
 
+export interface CheckInFields {
+  episode_status: EpisodeStatus | null;
+  pain_severity: number | null;
+  sleep_hours: number | null;
+  cycle_day: number | null;
+  episode_details: EpisodeDetails;
+  custom_fields: Record<string, unknown>;
+}
+
+export interface CheckInExtractionResponse extends CheckInFields {
+  raw_text: string;
+  untracked_factors: UntrackedFactor[];
+}
+
+export interface CheckInCreatePayload extends CheckInFields {
+  recorded_at?: string;
+  raw_text?: string | null;
+  source?: CheckInSource;
+  on_conflict?: ConflictPolicy;
+  meals_mode?: MealsMergeMode;
+}
+
+export interface CheckInRecord extends CheckInFields {
+  id: string;
+  recorded_at: string;
+  raw_text: string | null;
+  source: string;
+  created_at: string;
+}
+
+export interface CheckInListResponse {
+  items: CheckInRecord[];
+  suggested_cycle_day: number | null;
+}
+
 export interface FieldConflict {
   field: string;
   existing_value: unknown;
@@ -58,39 +82,6 @@ export class CheckInConflictError extends ApiError {
     this.name = "CheckInConflictError";
     this.conflicts = conflicts;
   }
-}
-
-export interface CheckInCreatePayload {
-  recorded_at?: string;
-  episode_status: EpisodeStatus | null;
-  pain_severity: number | null;
-  sleep_hours: number | null;
-  cycle_day: number | null;
-  episode_details: EpisodeDetails;
-  custom_fields: Record<string, unknown>;
-  raw_text?: string | null;
-  source?: CheckInSource;
-  on_conflict?: ConflictPolicy;
-  meals_mode?: MealsMergeMode;
-}
-
-export interface CheckInRecord {
-  id: string;
-  recorded_at: string;
-  episode_status: EpisodeStatus | null;
-  pain_severity: number | null;
-  sleep_hours: number | null;
-  cycle_day: number | null;
-  episode_details: EpisodeDetails;
-  custom_fields: Record<string, unknown>;
-  raw_text: string | null;
-  source: string;
-  created_at: string;
-}
-
-export interface CheckInListResponse {
-  items: CheckInRecord[];
-  suggested_cycle_day: number | null;
 }
 
 export async function fetchCheckIns(
@@ -200,45 +191,4 @@ export async function deleteCheckIn(
     );
     throw new ApiError(message, response.status);
   }
-}
-
-export function formatStatusLabel(checkin: CheckInRecord): string {
-  if (checkin.episode_status === null) {
-    return "Daily log";
-  }
-  if (checkin.episode_status === "crystal_clear") {
-    return "Crystal clear";
-  }
-  if (checkin.episode_status === "headache") {
-    const intensity = checkin.episode_details.intensity;
-    return intensity ? `Headache (${intensity})` : "Headache";
-  }
-  if (checkin.pain_severity !== null) {
-    return `Migraine (${checkin.pain_severity}/10)`;
-  }
-  return "Migraine";
-}
-
-const VALUE_LABELS: Record<string, string> = {
-  crystal_clear: "Crystal clear",
-  headache: "Headache",
-  migraine: "Migraine",
-  work_day: "Work day",
-  day_off: "Day off",
-};
-
-export function formatConflictValue(value: unknown): string {
-  if (typeof value === "boolean") {
-    return value ? "Yes" : "No";
-  }
-  if (typeof value === "string") {
-    return VALUE_LABELS[value] ?? value;
-  }
-  if (typeof value === "number") {
-    return String(value);
-  }
-  if (value && typeof value === "object") {
-    return "saved details";
-  }
-  return String(value);
 }

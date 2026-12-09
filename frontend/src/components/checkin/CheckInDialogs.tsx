@@ -2,10 +2,27 @@
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/form/FormFields";
-import { formatConflictValue, type FieldConflict } from "@/lib/checkins";
+import type { FieldConflict } from "@/lib/checkins";
 import { formatMealTypeLabel, type DuplicateMealMatch } from "@/lib/meals";
 import styles from "../CheckInForm.module.scss";
 import { getCheckInFieldLabel } from "./checkinOptions";
+
+function formatConflictValue(value: unknown): string {
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+  if (typeof value === "string") {
+    const spaced = value.replace(/_/g, " ");
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  }
+  if (typeof value === "number") {
+    return String(value);
+  }
+  if (value && typeof value === "object") {
+    return "saved details";
+  }
+  return String(value);
+}
 
 interface CheckInDialogsProps {
   pendingMealMatch: DuplicateMealMatch | null;

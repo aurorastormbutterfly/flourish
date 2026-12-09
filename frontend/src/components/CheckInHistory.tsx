@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 
-import {
-  formatStatusLabel,
-  type CheckInRecord,
-  type MedicationEntry,
-} from "@/lib/checkins";
+import type { CheckInRecord, MedicationEntry } from "@/lib/checkins";
 import styles from "./CheckInHistory.module.scss";
 
 type HistoryFilter = "today" | "week" | "month" | "all";
@@ -61,6 +57,23 @@ interface LoggedMeal {
   type?: string;
   time?: string;
   food?: string;
+}
+
+function formatStatusLabel(checkin: CheckInRecord): string {
+  if (checkin.episode_status === null) {
+    return "Daily log";
+  }
+  if (checkin.episode_status === "crystal_clear") {
+    return "Crystal clear";
+  }
+  if (checkin.episode_status === "headache") {
+    const intensity = checkin.episode_details.intensity;
+    return intensity ? `Headache (${intensity})` : "Headache";
+  }
+  if (checkin.pain_severity !== null) {
+    return `Migraine (${checkin.pain_severity}/10)`;
+  }
+  return "Migraine";
 }
 
 function formatDateTime(isoString: string): string {
