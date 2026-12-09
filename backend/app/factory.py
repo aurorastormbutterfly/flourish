@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.ai.base import LLMProviderProtocol
 from app.ai.factory import create_llm_provider
 from app.api.routes.auth import router as auth_router
+from app.api.routes.checkin_extraction import router as checkin_extraction_router
 from app.api.routes.checkins import router as checkins_router
 from app.config import Settings, load_settings
 from app.core.google_oauth import GoogleOAuthClient, GoogleOAuthClientProtocol
@@ -73,5 +74,6 @@ def create_app(
 
     app.include_router(auth_router)
     app.include_router(checkins_router)
+    app.include_router(checkin_extraction_router)
 
     return app
