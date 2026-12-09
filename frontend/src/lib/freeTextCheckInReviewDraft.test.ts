@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import {
-  buildFreeTextUpdateReviewPayload,
-  createFreeTextUpdateReviewDraft,
-} from "./freeTextUpdateReviewDraft";
+  buildFreeTextCheckInReviewPayload,
+  createFreeTextCheckInReviewDraft,
+} from "./freeTextCheckInReviewDraft";
 
-describe("createFreeTextUpdateReviewDraft", () => {
+describe("createFreeTextCheckInReviewDraft", () => {
   it("tracks only the extracted fields so the review modal hides unextracted noise", () => {
     const extracted: CheckInExtractionResponse = {
       raw_text: "Migraine 8/10 with nausea, 5h poor sleep, 30m run, porridge.",
@@ -42,7 +42,7 @@ describe("createFreeTextUpdateReviewDraft", () => {
       ],
     };
 
-    const review = createFreeTextUpdateReviewDraft(extracted);
+    const review = createFreeTextCheckInReviewDraft(extracted);
 
     expect(review.hasEpisode).toBe(true);
     expect(review.painSeverityInput).toBe("8");
@@ -74,7 +74,7 @@ describe("createFreeTextUpdateReviewDraft", () => {
       food: "Porridge",
     });
 
-    const built = buildFreeTextUpdateReviewPayload(review, []);
+    const built = buildFreeTextCheckInReviewPayload(review, []);
     expect(built.ok).toBe(true);
     if (built.ok) {
       expect(built.payload.source).toBe("free_text");
@@ -97,8 +97,8 @@ describe("createFreeTextUpdateReviewDraft", () => {
       untracked_factors: [],
     };
 
-    const review = createFreeTextUpdateReviewDraft(extracted);
-    const built = buildFreeTextUpdateReviewPayload(review, []);
+    const review = createFreeTextCheckInReviewDraft(extracted);
+    const built = buildFreeTextCheckInReviewPayload(review, []);
 
     expect(built.ok).toBe(true);
     if (built.ok) {

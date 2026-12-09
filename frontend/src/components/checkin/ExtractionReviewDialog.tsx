@@ -5,7 +5,7 @@ import type {
   MedicationDraft,
   SymptomDraft,
 } from "@/components/checkin/checkinOptions";
-import { FreeTextUpdateReviewDailyFields } from "@/components/checkin/FreeTextUpdateReviewDailyFields";
+import { FreeTextCheckInReviewDailyFields } from "@/components/checkin/FreeTextCheckInReviewDailyFields";
 import {
   DurationField,
   HeadacheIntensityField,
@@ -18,15 +18,15 @@ import {
 } from "@/components/checkin/fields";
 import { Button } from "@/components/form/FormFields";
 import type { DailyLogDraft, EpisodeDraft } from "@/lib/checkinDraft";
-import type { FreeTextUpdateReviewDraft } from "@/lib/freeTextUpdateReviewDraft";
+import type { FreeTextCheckInReviewDraft } from "@/lib/freeTextCheckInReviewDraft";
 import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";
 
 interface ExtractionReviewDialogProps {
-  review: FreeTextUpdateReviewDraft;
+  review: FreeTextCheckInReviewDraft;
   isSubmitting: boolean;
   validationError: string | null;
-  onChange: (nextReview: FreeTextUpdateReviewDraft) => void;
+  onChange: (nextReview: FreeTextCheckInReviewDraft) => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -192,7 +192,7 @@ export function ExtractionReviewDialog({
             />
           )}
 
-          <FreeTextUpdateReviewDailyFields
+          <FreeTextCheckInReviewDailyFields
             daily={daily}
             extractedKeys={review.extractedDailyKeys}
             hasCycleDay={review.hasCycleDay}

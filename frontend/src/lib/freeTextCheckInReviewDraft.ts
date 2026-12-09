@@ -23,7 +23,7 @@ import {
 import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import type { LoggedMeal, MealDraft, MealType } from "@/lib/meals";
 
-export interface FreeTextUpdateReviewDraft {
+export interface FreeTextCheckInReviewDraft {
   episode: EpisodeDraft;
   dailyLog: DailyLogDraft;
   freeTextContext: FreeTextSubmissionContext;
@@ -242,9 +242,9 @@ function mapExtractedDailyLog(extracted: CheckInExtractionResponse): {
   return { dailyLog, extractedDailyKeys };
 }
 
-export function createFreeTextUpdateReviewDraft(
+export function createFreeTextCheckInReviewDraft(
   extracted: CheckInExtractionResponse,
-): FreeTextUpdateReviewDraft {
+): FreeTextCheckInReviewDraft {
   const episode = mapExtractedEpisode(extracted);
   const { dailyLog, extractedDailyKeys } = mapExtractedDailyLog(extracted);
 
@@ -282,8 +282,8 @@ export function createFreeTextUpdateReviewDraft(
   };
 }
 
-export function buildFreeTextUpdateReviewPayload(
-  review: FreeTextUpdateReviewDraft,
+export function buildFreeTextCheckInReviewPayload(
+  review: FreeTextCheckInReviewDraft,
   todayMeals: LoggedMeal[],
   mealDraftsOverride?: MealDraft[],
 ): BuildPayloadResult {

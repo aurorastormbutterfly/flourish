@@ -15,19 +15,19 @@ import {
 } from "@/components/checkin/fields";
 import type { DailyLogDraft } from "@/lib/checkinDraft";
 
-interface FreeTextUpdateReviewDailyFieldsProps {
+interface FreeTextCheckInReviewDailyFieldsProps {
   daily: DailyLogDraft;
   extractedKeys: ReadonlySet<string>;
   hasCycleDay: boolean;
   onChange: (patch: Partial<DailyLogDraft>) => void;
 }
 
-export function FreeTextUpdateReviewDailyFields({
+export function FreeTextCheckInReviewDailyFields({
   daily,
   extractedKeys,
   hasCycleDay,
   onChange,
-}: FreeTextUpdateReviewDailyFieldsProps) {
+}: FreeTextCheckInReviewDailyFieldsProps) {
   const hasField = (key: keyof DailyLogDraft) => extractedKeys.has(key);
 
   return (
