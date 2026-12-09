@@ -19,12 +19,9 @@ import {
   SelectField,
   TextField,
 } from "@/components/form/FormFields";
-import type {
-  DailyLogDraft,
-  EpisodeDraft,
-  ExtractedReviewDraft,
-} from "@/lib/checkinDraft";
+import type { DailyLogDraft, EpisodeDraft } from "@/lib/checkinDraft";
 import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkins";
+import type { ExtractedReviewDraft } from "@/lib/extractionReviewDraft";
 import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";
 

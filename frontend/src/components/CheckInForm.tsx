@@ -16,12 +16,12 @@ import { useFreeTextExtraction } from "@/components/checkin/useFreeTextExtractio
 import { Button } from "@/components/form/FormFields";
 import {
   buildCheckInPayload,
-  buildExtractionReviewPayload,
   createInitialDailyLogDraft,
   createInitialEpisodeDraft,
   type DailyLogDraft,
   type EpisodeDraft,
 } from "@/lib/checkinDraft";
+import { buildExtractionReviewPayload } from "@/lib/extractionReviewDraft";
 import type {
   CheckInCreatePayload,
   CheckInExtractionResponse,

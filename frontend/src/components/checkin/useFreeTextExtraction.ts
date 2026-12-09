@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
+import type { CheckInExtractionResponse } from "@/lib/checkins";
 import {
   createExtractionReviewDraft,
   type ExtractedReviewDraft,
-} from "@/lib/checkinDraft";
-import type { CheckInExtractionResponse } from "@/lib/checkins";
+} from "@/lib/extractionReviewDraft";
 
 interface UseFreeTextExtractionOptions {
   onExtractNote?: (rawText: string) => Promise<CheckInExtractionResponse>;
