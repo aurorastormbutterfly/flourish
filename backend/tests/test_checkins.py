@@ -10,22 +10,9 @@ from sqlalchemy import inspect
 
 from app.db.session import create_db_engine
 from app.services.checkin_service import calculate_suggested_cycle_day
+from tests.conftest import _register_and_get_headers
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
-
-
-def _register_and_get_headers(
-    client: TestClient,
-    email: str,
-) -> dict[str, str]:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={"email": email, "password": "test-password-123"},
-    )
-    assert response.status_code == 201
-    access_token = response.json()["access_token"]
-    return {"Authorization": f"Bearer {access_token}"}
-
 
 class TestCheckInAccessAndOwnership:
     def test_checkin_endpoints_reject_unauthenticated_requests(

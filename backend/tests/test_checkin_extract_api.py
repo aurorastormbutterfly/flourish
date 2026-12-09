@@ -10,7 +10,7 @@ from app.db.base import Base
 from app.factory import create_app
 from app.schemas.extraction import FreeTextLLMOutput
 
-from tests.conftest import TEST_JWT_SECRET
+from tests.conftest import TEST_JWT_SECRET, _register_and_get_headers
 from tests.fakes import FakeLLMProvider
 
 
@@ -29,20 +29,6 @@ def _build_extract_client(
     Base.metadata.create_all(bind=app.state.db_engine)
     with TestClient(app) as test_client:
         yield test_client
-
-
-def _register_and_get_headers(
-    client: TestClient,
-    email: str = "test-user@example.com",
-) -> dict[str, str]:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={"email": email, "password": "test-password-123"},
-    )
-    assert response.status_code == 201
-    token = response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
-
 
 class TestExtractEndpointValidation:
     def test_extract_endpoint_rejects_unauthenticated_request(

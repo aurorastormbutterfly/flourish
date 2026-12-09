@@ -9,22 +9,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 
 from app.db.session import create_db_engine
+from tests.conftest import _register_and_get_headers
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
-
-
-def _register_and_get_headers(
-    client: TestClient,
-    email: str = "test-user@example.com",
-) -> dict[str, str]:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={"email": email, "password": "test-password-123"},
-    )
-    assert response.status_code == 201
-    token = response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
-
 
 class TestOptionalHeadStatus:
     def test_checkin_rejects_empty_submission_with_no_data_points(

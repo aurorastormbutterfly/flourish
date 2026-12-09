@@ -10,6 +10,19 @@ from fastapi.testclient import TestClient
 TEST_JWT_SECRET = "test-only-jwt-secret-key-at-least-thirty-two-bytes-long-0001"
 
 
+def _register_and_get_headers(
+    client: TestClient,
+    email: str = "test-user@example.com",
+) -> dict[str, str]:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": "test-password-123"},
+    )
+    assert response.status_code == 201
+    token = response.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 @pytest.fixture(autouse=True)
 def default_test_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
