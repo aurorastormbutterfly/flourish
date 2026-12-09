@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api";
 import { CheckInConflictError } from "@/lib/checkins";
 import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
+import { createFreeTextCheckInReviewDraft } from "@/lib/freeTextCheckInReviewDraft";
+import { saveFreeTextDraft } from "@/lib/freeTextDraftStorage";
 import { CheckInForm } from "./CheckInForm";
 
 function openSection(sectionLabel: string) {
@@ -11,6 +13,10 @@ function openSection(sectionLabel: string) {
 }
 
 describe("CheckInForm", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
   it("blocks empty submissions when no data points are entered", async () => {
     const onSubmit = vi.fn();
 
@@ -752,6 +758,37 @@ describe("CheckInForm", () => {
           "Bad migraine after poor sleep took sumatriptan 50mg",
         );
       });
+    });
+
+    it("restores an interrupted review modal draft from sessionStorage on mount", async () => {
+      const extracted: CheckInExtractionResponse = {
+        raw_text: "Migraine 7/10 after 5h sleep.",
+        episode_status: "migraine",
+        pain_severity: 7,
+        episode_details: {},
+        sleep_hours: 5,
+        cycle_day: null,
+        custom_fields: {},
+        untracked_factors: [],
+      };
+      saveFreeTextDraft(
+        extracted.raw_text,
+        createFreeTextCheckInReviewDraft(extracted),
+      );
+
+      render(
+        <CheckInForm
+          suggestedCycleDay={null}
+          onExtractNote={vi.fn()}
+          onSubmitCheckIn={vi.fn()}
+        />,
+      );
+
+      const dialog = await screen.findByRole("dialog", {
+        name: /review extracted details/i,
+      });
+      expect(within(dialog).getByLabelText(/sleep \(hours\)/i)).toHaveValue(5);
+      expect(window.sessionStorage.getItem("flourish-free-text-draft")).not.toBeNull();
     });
   });
 });

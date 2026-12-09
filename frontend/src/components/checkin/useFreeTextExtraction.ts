@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
@@ -6,6 +6,11 @@ import {
   createFreeTextCheckInReviewDraft,
   type FreeTextCheckInReviewDraft,
 } from "@/lib/freeTextCheckInReviewDraft";
+import {
+  clearFreeTextDraft,
+  loadFreeTextDraft,
+  saveFreeTextDraft,
+} from "@/lib/freeTextDraftStorage";
 
 interface UseFreeTextExtractionOptions {
   onExtractNote?: (rawText: string) => Promise<CheckInExtractionResponse>;
@@ -24,6 +29,23 @@ export function useFreeTextExtraction({
   const [reviewValidationError, setReviewValidationError] = useState<
     string | null
   >(null);
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
+
+  useEffect(() => {
+    const restored = loadFreeTextDraft();
+    if (restored !== null) {
+      setNoteText(restored.noteText);
+      setPendingReviewDraft(restored.pendingReviewDraft);
+    }
+    setHasRestoredDraft(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasRestoredDraft) {
+      return;
+    }
+    saveFreeTextDraft(noteText, pendingReviewDraft);
+  }, [hasRestoredDraft, noteText, pendingReviewDraft]);
 
   function handleNoteChange(nextNote: string) {
     setNoteText(nextNote);
@@ -62,6 +84,7 @@ export function useFreeTextExtraction({
   }
 
   function clearAfterSave() {
+    clearFreeTextDraft();
     setPendingReviewDraft(null);
     setReviewValidationError(null);
     setNoteText("");

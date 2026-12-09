@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { ApiError } from "@/lib/api";
+import { clearFreeTextDraft } from "@/lib/freeTextDraftStorage";
 
 import {
   loginUser,
@@ -65,6 +66,7 @@ export function AuthProvider({
 
   const clearSession = useCallback(() => {
     lastRefreshedAtRef.current = 0;
+    clearFreeTextDraft();
     setUser(null);
     setAccessToken(null);
     setStatus("unauthenticated");
