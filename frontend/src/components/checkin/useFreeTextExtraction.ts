@@ -3,9 +3,9 @@ import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import type { CheckInExtractionResponse } from "@/lib/checkins";
 import {
-  createExtractionReviewDraft,
-  type ExtractedReviewDraft,
-} from "@/lib/extractionReviewDraft";
+  createFreeTextUpdateReviewDraft,
+  type FreeTextUpdateReviewDraft,
+} from "@/lib/freeTextUpdateReviewDraft";
 
 interface UseFreeTextExtractionOptions {
   onExtractNote?: (rawText: string) => Promise<CheckInExtractionResponse>;
@@ -20,7 +20,7 @@ export function useFreeTextExtraction({
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionError, setExtractionError] = useState<string | null>(null);
   const [pendingReviewDraft, setPendingReviewDraft] =
-    useState<ExtractedReviewDraft | null>(null);
+    useState<FreeTextUpdateReviewDraft | null>(null);
   const [reviewValidationError, setReviewValidationError] = useState<
     string | null
   >(null);
@@ -42,7 +42,7 @@ export function useFreeTextExtraction({
 
     try {
       const extracted = await onExtractNote(noteText.trim());
-      setPendingReviewDraft(createExtractionReviewDraft(extracted));
+      setPendingReviewDraft(createFreeTextUpdateReviewDraft(extracted));
     } catch (error) {
       if (error instanceof ApiError) {
         setExtractionError(error.message);

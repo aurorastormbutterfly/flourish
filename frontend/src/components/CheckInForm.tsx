@@ -21,7 +21,7 @@ import {
   type DailyLogDraft,
   type EpisodeDraft,
 } from "@/lib/checkinDraft";
-import { buildExtractionReviewPayload } from "@/lib/extractionReviewDraft";
+import { buildFreeTextUpdateReviewPayload } from "@/lib/freeTextUpdateReviewDraft";
 import type {
   CheckInCreatePayload,
   CheckInExtractionResponse,
@@ -104,7 +104,7 @@ export function CheckInForm({
     void submission.submitFlow({
       meals: review.dailyLog.meals,
       buildPayload: (mealsOverride) =>
-        buildExtractionReviewPayload(review, todayMeals, mealsOverride),
+        buildFreeTextUpdateReviewPayload(review, todayMeals, mealsOverride),
       onValidationError: extraction.setReviewValidationError,
       onConflict: extraction.dismissReview,
       onSuccess: extraction.clearAfterSave,
