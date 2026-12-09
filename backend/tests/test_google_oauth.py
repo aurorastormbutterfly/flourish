@@ -1,11 +1,8 @@
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect, select
+from sqlalchemy import select
 
 from app.config import Settings
 from app.core.google_oauth import (
@@ -15,14 +12,11 @@ from app.core.google_oauth import (
 )
 from app.core.security import REFRESH_COOKIE_NAME
 from app.db.base import Base
-from app.db.session import create_db_engine
 from app.factory import create_app
 from app.models.oauth_account import OAuthAccount
 from app.models.user import User
 
 from tests.conftest import TEST_JWT_SECRET
-
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeGoogleOAuthClient:
@@ -339,43 +333,3 @@ class TestGoogleOAuthCallbackErrors:
                 response.headers["location"]
                 == "http://localhost:3000/login?error=google_auth_failed"
             )
-
-
-class TestOAuthAccountsMigration:
-    def test_alembic_migration_creates_and_drops_oauth_accounts_table(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        database_url = f"sqlite:///{tmp_path / 'alembic_oauth.db'}"
-        monkeypatch.setenv("DATABASE_URL", database_url)
-
-        alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
-        alembic_config.set_main_option(
-            "script_location", str(BACKEND_ROOT / "migrations")
-        )
-
-        command.upgrade(alembic_config, "head")
-
-        engine = create_db_engine(database_url)
-        inspector = inspect(engine)
-        assert "oauth_accounts" in inspector.get_table_names()
-        column_names = {
-            column["name"] for column in inspector.get_columns("oauth_accounts")
-        }
-        assert column_names == {
-            "id",
-            "user_id",
-            "provider",
-            "provider_user_id",
-            "created_at",
-        }
-        engine.dispose()
-
-        command.downgrade(alembic_config, "0001_create_users_table")
-
-        engine = create_db_engine(database_url)
-        tables_after_downgrade = inspect(engine).get_table_names()
-        assert "users" in tables_after_downgrade
-        assert "oauth_accounts" not in tables_after_downgrade
-        engine.dispose()

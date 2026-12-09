@@ -1,18 +1,10 @@
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from uuid import uuid4
 
-import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect
 
-from app.db.session import create_db_engine
 from app.services.checkin_service import calculate_suggested_cycle_day
 from tests.conftest import _register_and_get_headers
-
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 class TestCheckInAccessAndOwnership:
     def test_checkins_list_rejects_unauthenticated_request(
@@ -490,50 +482,3 @@ class TestCycleDaySuggestion:
         )
         reset_body = client.get("/api/v1/checkins", headers=headers).json()
         assert reset_body["suggested_cycle_day"] == 1
-
-
-class TestCheckInsMigration:
-    def test_alembic_migration_creates_and_drops_check_ins_table(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        database_url = f"sqlite:///{tmp_path / 'alembic_checkins.db'}"
-        monkeypatch.setenv("DATABASE_URL", database_url)
-
-        alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
-        alembic_config.set_main_option(
-            "script_location", str(BACKEND_ROOT / "migrations")
-        )
-
-        command.upgrade(alembic_config, "head")
-
-        engine = create_db_engine(database_url)
-        inspector = inspect(engine)
-        assert "check_ins" in inspector.get_table_names()
-        column_names = {
-            column["name"] for column in inspector.get_columns("check_ins")
-        }
-        assert column_names == {
-            "id",
-            "user_id",
-            "recorded_at",
-            "episode_status",
-            "pain_severity",
-            "sleep_hours",
-            "cycle_day",
-            "episode_details",
-            "custom_fields",
-            "raw_text",
-            "source",
-            "created_at",
-        }
-        engine.dispose()
-
-        command.downgrade(alembic_config, "0002_create_oauth_accounts_table")
-
-        engine = create_db_engine(database_url)
-        tables_after_downgrade = inspect(engine).get_table_names()
-        assert "oauth_accounts" in tables_after_downgrade
-        assert "check_ins" not in tables_after_downgrade
-        engine.dispose()

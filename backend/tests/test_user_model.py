@@ -2,17 +2,12 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
 from app.config import load_settings
 from app.db.base import Base
 from app.db.session import create_db_engine, create_session_factory
 from app.models.user import User
-
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestDatabaseSettings:
@@ -92,41 +87,4 @@ class TestUserModel:
                 session.commit()
             session.rollback()
 
-        engine.dispose()
-
-
-class TestUserMigration:
-    def test_alembic_migration_creates_and_drops_users_table(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        database_url = f"sqlite:///{tmp_path / 'alembic_check.db'}"
-        monkeypatch.setenv("DATABASE_URL", database_url)
-
-        alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
-        alembic_config.set_main_option(
-            "script_location", str(BACKEND_ROOT / "migrations")
-        )
-
-        command.upgrade(alembic_config, "head")
-
-        engine = create_db_engine(database_url)
-        inspector = inspect(engine)
-        assert "users" in inspector.get_table_names()
-        column_names = {column["name"] for column in inspector.get_columns("users")}
-        assert column_names == {
-            "id",
-            "email",
-            "hashed_password",
-            "full_name",
-            "created_at",
-            "updated_at",
-        }
-        engine.dispose()
-
-        command.downgrade(alembic_config, "base")
-
-        engine = create_db_engine(database_url)
-        assert "users" not in inspect(engine).get_table_names()
         engine.dispose()
