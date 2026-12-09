@@ -1,5 +1,4 @@
-import type { SelectOption } from "@/components/form/FormFields";
-import type { EpisodeStatus, MedicationCategory } from "@/lib/checkinTypes";
+import type { MedicationCategory } from "@/lib/checkinTypes";
 
 export type SleepQuality = "" | "none" | "poor" | "ok" | "good";
 export type ExerciseIntensity = "" | "light" | "moderate" | "intense";
@@ -21,18 +20,3 @@ export interface SymptomDraft {
   key: string;
   value: string;
 }
-
-export const HEAD_STATUS_OPTIONS: ReadonlyArray<SelectOption<EpisodeStatus>> = [
-  { value: "crystal_clear", label: "Crystal clear" },
-  { value: "headache", label: "Headache" },
-  { value: "migraine", label: "Migraine" },
-];
-
-export const MIGRAINE_SYMPTOM_FLAGS: ReadonlyArray<{
-  key: MigraineFlagKey;
-  label: string;
-}> = [
-  { key: "withAura", label: "With aura" },
-  { key: "nausea", label: "Nausea" },
-  { key: "vomiting", label: "Vomiting" },
-];

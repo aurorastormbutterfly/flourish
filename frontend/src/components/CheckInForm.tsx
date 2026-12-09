@@ -11,7 +11,7 @@ import { EpisodeDetailsSection } from "@/components/checkin/EpisodeDetailsSectio
 import { ExtractionReviewDialog } from "@/components/checkin/ExtractionReviewDialog";
 import { FreeTextNoteSection } from "@/components/checkin/FreeTextNoteSection";
 import { OverwriteConflictDialog } from "@/components/checkin/OverwriteConflictDialog";
-import { HEAD_STATUS_OPTIONS } from "@/components/checkin/checkinOptions";
+import { HeadStatusField } from "@/components/checkin/fields/HeadStatusField";
 import { useCheckInSubmission } from "@/components/checkin/useCheckInSubmission";
 import { useFreeTextExtraction } from "@/components/checkin/useFreeTextExtraction";
 import { Button } from "@/components/form/FormFields";
@@ -82,9 +82,8 @@ export function CheckInForm({
     }
   }, [suggestedCycleDay]);
 
-  function handleToggleStatus(targetStatus: EpisodeStatus) {
+  function handleStatusChange(nextStatus: EpisodeStatus | null) {
     setEpisodeDraft((current) => {
-      const nextStatus = current.status === targetStatus ? null : targetStatus;
       const medications =
         nextStatus === "headache"
           ? current.medications.map((entry) => ({
@@ -228,27 +227,10 @@ export function CheckInForm({
           <div className={styles.manualPanel}>
             {activeManualSection === "symptoms" ? (
               <>
-                <fieldset className={styles.fieldset}>
-                  <legend className={styles.legend}>
-                    How is your head today?
-                  </legend>
-                  <div className={styles.choiceGrid}>
-                    {HEAD_STATUS_OPTIONS.map((option) => {
-                      const isSelected = episodeDraft.status === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={isSelected}
-                          className={`${styles.choiceButton} ${isSelected ? styles.choiceButtonActive : ""}`}
-                          onClick={() => handleToggleStatus(option.value)}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
+                <HeadStatusField
+                  value={episodeDraft.status}
+                  onChange={handleStatusChange}
+                />
 
                 <EpisodeDetailsSection
                   draft={episodeDraft}

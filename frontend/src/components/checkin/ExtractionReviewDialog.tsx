@@ -1,26 +1,21 @@
 "use client";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import {
-  HEAD_STATUS_OPTIONS,
-  MIGRAINE_SYMPTOM_FLAGS,
-  type MedicationDraft,
-  type SymptomDraft,
+import type {
+  MedicationDraft,
+  SymptomDraft,
 } from "@/components/checkin/checkinOptions";
 import { FreeTextUpdateReviewDailyFields } from "@/components/checkin/FreeTextUpdateReviewDailyFields";
 import { DurationField } from "@/components/checkin/fields/DurationField";
-import { HEADACHE_INTENSITY_OPTIONS } from "@/components/checkin/fields/HeadacheIntensityField";
+import { HeadacheIntensityField } from "@/components/checkin/fields/HeadacheIntensityField";
+import { HeadStatusField } from "@/components/checkin/fields/HeadStatusField";
 import { MealCard } from "@/components/checkin/fields/MealCard";
 import { MedicationCard } from "@/components/checkin/fields/MedicationCard";
+import { MigraineSymptomsField } from "@/components/checkin/fields/MigraineSymptomsField";
+import { PainSeverityField } from "@/components/checkin/fields/PainSeverityField";
 import { SymptomCard } from "@/components/checkin/fields/SymptomCard";
-import {
-  Button,
-  CheckboxField,
-  SelectField,
-  TextField,
-} from "@/components/form/FormFields";
+import { Button } from "@/components/form/FormFields";
 import type { DailyLogDraft, EpisodeDraft } from "@/lib/checkinDraft";
-import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkinTypes";
 import type { FreeTextUpdateReviewDraft } from "@/lib/freeTextUpdateReviewDraft";
 import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";
@@ -88,13 +83,6 @@ export function ExtractionReviewDialog({
   }
 
   const daily = review.dailyLog;
-  const visibleEpisodeFlags =
-    review.episode.status === "migraine"
-      ? MIGRAINE_SYMPTOM_FLAGS.filter((flag) =>
-          review.extractedEpisodeFlags.has(flag.key),
-        )
-      : [];
-
   const hasExtractedMedications =
     review.episode.medicationTaken && review.episode.medications.length > 0;
 
@@ -143,44 +131,30 @@ export function ExtractionReviewDialog({
       {hasAnyStructuredField && (
         <div className={styles.fieldGrid}>
           {review.hasEpisode && (
-            <SelectField<EpisodeStatus | "">
-              id="review-episode-status"
-              label="Head status"
-              value={review.episode.status ?? ""}
-              options={HEAD_STATUS_OPTIONS}
-              placeholderOption="Not recorded"
-              onChange={(nextStatus) =>
-                updateEpisode({
-                  status: nextStatus === "" ? null : nextStatus,
-                })
-              }
+            <HeadStatusField
+              variant="select"
+              value={review.episode.status}
+              onChange={(status) => updateEpisode({ status })}
             />
           )}
 
           {review.episode.status === "migraine" && review.hasPainSeverity && (
-            <TextField
-              id="review-pain-severity"
-              label="Pain severity (1 to 10)"
-              type="number"
-              min={1}
-              max={10}
-              step={1}
+            <PainSeverityField
+              variant="number"
               value={review.painSeverityInput}
-              onChange={(nextValue) =>
-                onChange({ ...review, painSeverityInput: nextValue })
+              onChange={(painSeverityInput) =>
+                onChange({ ...review, painSeverityInput })
               }
             />
           )}
 
           {review.episode.status === "headache" &&
             review.hasHeadacheIntensity && (
-              <SelectField<HeadacheIntensity>
-                id="review-headache-intensity"
-                label="Headache intensity"
+              <HeadacheIntensityField
+                variant="select"
                 value={review.episode.headacheIntensity}
-                options={HEADACHE_INTENSITY_OPTIONS}
-                onChange={(nextIntensity) =>
-                  updateEpisode({ headacheIntensity: nextIntensity })
+                onChange={(headacheIntensity) =>
+                  updateEpisode({ headacheIntensity })
                 }
               />
             )}
@@ -225,18 +199,17 @@ export function ExtractionReviewDialog({
         </div>
       )}
 
-      {visibleEpisodeFlags.length > 0 && (
-        <div className={styles.checkboxRow}>
-          {visibleEpisodeFlags.map((flag) => (
-            <CheckboxField
-              key={flag.key}
-              label={flag.label}
-              checked={review.episode[flag.key]}
-              onChange={(checked) => updateEpisode({ [flag.key]: checked })}
-            />
-          ))}
-        </div>
-      )}
+      {review.episode.status === "migraine" &&
+        review.extractedEpisodeFlags.size > 0 && (
+          <MigraineSymptomsField
+            withAura={review.episode.withAura}
+            nausea={review.episode.nausea}
+            vomiting={review.episode.vomiting}
+            visibleFlags={review.extractedEpisodeFlags}
+            inline
+            onChange={updateEpisode}
+          />
+        )}
 
       {hasExtractedMedications && (
         <div className={styles.subSection}>
