@@ -31,7 +31,7 @@ class TestJwtSettings:
 
 
 class TestRegisterEndpoint:
-    def test_register_creates_user_returns_token_and_sets_httponly_cookie(
+    def test_register_creates_user_and_returns_201(
         self,
         client: TestClient,
     ) -> None:
@@ -45,13 +45,55 @@ class TestRegisterEndpoint:
         )
 
         assert response.status_code == 201
+
+    def test_register_normalizes_email_and_returns_public_user_profile(
+        self,
+        client: TestClient,
+    ) -> None:
+        response = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "  Test-User@Example.com ",
+                "password": "test-password-123",
+                "full_name": "Test User",
+            },
+        )
+
         body = response.json()
-        assert body["token_type"] == "bearer"
-        assert isinstance(body["access_token"], str)
         assert body["user"]["email"] == "test-user@example.com"
         assert body["user"]["full_name"] == "Test User"
         assert "hashed_password" not in body["user"]
         assert "password" not in body["user"]
+
+    def test_register_response_includes_bearer_access_token(
+        self,
+        client: TestClient,
+    ) -> None:
+        response = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "test-user@example.com",
+                "password": "test-password-123",
+                "full_name": "Test User",
+            },
+        )
+
+        body = response.json()
+        assert body["token_type"] == "bearer"
+        assert isinstance(body["access_token"], str)
+
+    def test_register_sets_refresh_cookie_with_expected_security_flags(
+        self,
+        client: TestClient,
+    ) -> None:
+        response = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "test-user@example.com",
+                "password": "test-password-123",
+                "full_name": "Test User",
+            },
+        )
 
         set_cookie_header = response.headers.get("set-cookie", "")
         assert f"{REFRESH_COOKIE_NAME}=" in set_cookie_header
@@ -192,18 +234,28 @@ class TestCurrentUserEndpoint:
         assert me_response.json()["email"] == "test-user@example.com"
         assert me_response.json()["full_name"] == "Test User"
 
-    def test_auth_me_endpoint_rejects_missing_and_invalid_tokens(
+    def test_auth_me_endpoint_rejects_missing_bearer_token(
         self,
         client: TestClient,
-        test_settings: Settings,
     ) -> None:
         assert client.get("/api/v1/auth/me").status_code == 401
+
+    def test_auth_me_endpoint_rejects_malformed_bearer_token(
+        self,
+        client: TestClient,
+    ) -> None:
         assert (
             client.get(
                 "/api/v1/auth/me", headers={"Authorization": "Bearer not-a-jwt"}
             ).status_code
             == 401
         )
+
+    def test_auth_me_endpoint_rejects_token_signed_with_wrong_secret(
+        self,
+        client: TestClient,
+        test_settings: Settings,
+    ) -> None:
 
         wrong_secret_token = jwt.encode(
             {
