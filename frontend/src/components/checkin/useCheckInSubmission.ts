@@ -2,11 +2,8 @@ import { useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import type { BuildPayloadResult } from "@/lib/checkinDraft";
-import {
-  CheckInConflictError,
-  type CheckInCreatePayload,
-  type FieldConflict,
-} from "@/lib/checkins";
+import { CheckInConflictError } from "@/lib/checkins";
+import type { CheckInCreatePayload, FieldConflict } from "@/lib/checkinTypes";
 import {
   findDuplicateMealTypeMatch,
   type DuplicateMealMatch,

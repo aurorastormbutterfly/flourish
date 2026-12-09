@@ -20,7 +20,7 @@ import {
   TextField,
 } from "@/components/form/FormFields";
 import type { DailyLogDraft, EpisodeDraft } from "@/lib/checkinDraft";
-import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkins";
+import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkinTypes";
 import type { FreeTextUpdateReviewDraft } from "@/lib/freeTextUpdateReviewDraft";
 import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";

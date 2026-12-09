@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CheckInExtractionResponse } from "@/lib/checkins";
+import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import {
   buildFreeTextUpdateReviewPayload,
   createFreeTextUpdateReviewDraft,

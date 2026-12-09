@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { CheckInRecord, MedicationEntry } from "@/lib/checkins";
+import type { CheckInRecord, MedicationEntry } from "@/lib/checkinTypes";
 import styles from "./CheckInHistory.module.scss";
 
 type HistoryFilter = "today" | "week" | "month" | "all";

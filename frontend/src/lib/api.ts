@@ -36,6 +36,36 @@ export async function extractApiErrorMessage(
   return fallbackMessage;
 }
 
+export interface AuthenticatedRequestOptions {
+  method: "GET" | "POST" | "DELETE";
+  accessToken: string;
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
+export function authenticatedFetch(
+  path: string,
+  { method, accessToken, body, signal }: AuthenticatedRequestOptions,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+  };
+  if (method !== "DELETE") {
+    headers.Accept = "application/json";
+  }
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  return fetch(`${API_BASE_URL}${path}`, {
+    method,
+    credentials: "include",
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
+  });
+}
+
 export async function fetchHealth(
   signal?: AbortSignal,
 ): Promise<HealthResponse> {

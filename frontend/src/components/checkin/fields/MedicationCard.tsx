@@ -10,7 +10,7 @@ import {
   TextField,
   type SelectOption,
 } from "@/components/form/FormFields";
-import type { MedicationCategory } from "@/lib/checkins";
+import type { MedicationCategory } from "@/lib/checkinTypes";
 
 const MEDICATION_RESPONSE_OPTIONS: ReadonlyArray<
   SelectOption<MedicationResponse>

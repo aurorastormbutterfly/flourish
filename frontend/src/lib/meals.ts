@@ -1,4 +1,4 @@
-import type { CheckInRecord, MealsMergeMode } from "./checkins";
+import type { CheckInRecord, MealsMergeMode } from "./checkinTypes";
 
 export type MealType = "breakfast" | "brunch" | "lunch" | "dinner" | "snack";
 export type MealUpdateMode = "add" | "replace";

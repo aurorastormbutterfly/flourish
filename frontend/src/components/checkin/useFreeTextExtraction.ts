@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import type { CheckInExtractionResponse } from "@/lib/checkins";
+import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import {
   createFreeTextUpdateReviewDraft,
   type FreeTextUpdateReviewDraft,

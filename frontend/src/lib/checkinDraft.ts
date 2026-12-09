@@ -14,7 +14,7 @@ import type {
   MedicationCategory,
   MedicationEntry,
   UntrackedFactor,
-} from "@/lib/checkins";
+} from "@/lib/checkinTypes";
 import {
   buildMergedMealsForSubmission,
   type LoggedMeal,

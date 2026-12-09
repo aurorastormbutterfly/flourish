@@ -2,14 +2,15 @@
 
 import { useEffect, useState, type SubmitEvent } from "react";
 
-import { CheckInDialogs } from "@/components/checkin/CheckInDialogs";
 import {
   DailyLogSection,
   type DailyLogGroupId,
 } from "@/components/checkin/DailyLogSection";
+import { DuplicateMealDialog } from "@/components/checkin/DuplicateMealDialog";
 import { EpisodeDetailsSection } from "@/components/checkin/EpisodeDetailsSection";
 import { ExtractionReviewDialog } from "@/components/checkin/ExtractionReviewDialog";
 import { FreeTextNoteSection } from "@/components/checkin/FreeTextNoteSection";
+import { OverwriteConflictDialog } from "@/components/checkin/OverwriteConflictDialog";
 import { HEAD_STATUS_OPTIONS } from "@/components/checkin/checkinOptions";
 import { useCheckInSubmission } from "@/components/checkin/useCheckInSubmission";
 import { useFreeTextExtraction } from "@/components/checkin/useFreeTextExtraction";
@@ -26,7 +27,7 @@ import type {
   CheckInCreatePayload,
   CheckInExtractionResponse,
   EpisodeStatus,
-} from "@/lib/checkins";
+} from "@/lib/checkinTypes";
 import type { LoggedMeal } from "@/lib/meals";
 import styles from "./CheckInForm.module.scss";
 
@@ -164,17 +165,25 @@ export function CheckInForm({
           />
         )}
 
-      <CheckInDialogs
-        pendingMealMatch={submission.pendingMealMatch}
-        pendingConflicts={submission.pendingConflicts}
-        isSubmitting={submission.isSubmitting}
-        onResolveMeal={(resolution) =>
-          void submission.resolveDuplicateMeal(resolution)
-        }
-        onCancelMeal={submission.cancelDuplicateMeal}
-        onConfirmReplace={() => void submission.confirmReplaceConflict()}
-        onCancelReplace={submission.cancelConflictModal}
-      />
+      {submission.pendingMealMatch !== null && (
+        <DuplicateMealDialog
+          mealMatch={submission.pendingMealMatch}
+          isSubmitting={submission.isSubmitting}
+          onResolve={(resolution) =>
+            void submission.resolveDuplicateMeal(resolution)
+          }
+          onCancel={submission.cancelDuplicateMeal}
+        />
+      )}
+
+      {submission.pendingConflicts.length > 0 && (
+        <OverwriteConflictDialog
+          conflicts={submission.pendingConflicts}
+          isSubmitting={submission.isSubmitting}
+          onConfirm={() => void submission.confirmReplaceConflict()}
+          onCancel={submission.cancelConflictModal}
+        />
+      )}
 
       <form className={styles.form} onSubmit={handleManualSubmit} noValidate>
         {onExtractNote !== undefined && (

@@ -12,10 +12,12 @@ import {
   deleteCheckIn,
   extractCheckInFromNote,
   fetchCheckIns,
-  type CheckInCreatePayload,
-  type CheckInExtractionResponse,
-  type CheckInRecord,
 } from "@/lib/checkins";
+import type {
+  CheckInCreatePayload,
+  CheckInExtractionResponse,
+  CheckInRecord,
+} from "@/lib/checkinTypes";
 import { findTodayMeals } from "@/lib/meals";
 import styles from "./DashboardShell.module.scss";
 

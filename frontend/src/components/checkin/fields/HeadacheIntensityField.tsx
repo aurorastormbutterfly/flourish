@@ -1,7 +1,7 @@
 "use client";
 
 import { RadioGroupField, type SelectOption } from "@/components/form/FormFields";
-import type { HeadacheIntensity } from "@/lib/checkins";
+import type { HeadacheIntensity } from "@/lib/checkinTypes";
 
 export const HEADACHE_INTENSITY_OPTIONS: ReadonlyArray<
   SelectOption<HeadacheIntensity>

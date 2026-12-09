@@ -9,7 +9,7 @@ import {
   type SelectOption,
 } from "@/components/form/FormFields";
 import { createEmptyMedication, type EpisodeDraft } from "@/lib/checkinDraft";
-import type { MedicationCategory } from "@/lib/checkins";
+import type { MedicationCategory } from "@/lib/checkinTypes";
 import styles from "../../CheckInForm.module.scss";
 
 const COMMON_PAINKILLERS: readonly string[] = [

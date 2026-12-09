@@ -20,7 +20,7 @@ import {
   type EpisodeDraft,
   type FreeTextSubmissionContext,
 } from "@/lib/checkinDraft";
-import type { CheckInExtractionResponse } from "@/lib/checkins";
+import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import type { LoggedMeal, MealDraft, MealType } from "@/lib/meals";
 
 export interface FreeTextUpdateReviewDraft {

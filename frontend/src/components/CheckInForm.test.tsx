@@ -2,10 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api";
-import {
-  CheckInConflictError,
-  type CheckInExtractionResponse,
-} from "@/lib/checkins";
+import { CheckInConflictError } from "@/lib/checkins";
+import type { CheckInExtractionResponse } from "@/lib/checkinTypes";
 import { CheckInForm } from "./CheckInForm";
 
 function openSection(sectionLabel: string) {
