@@ -3,6 +3,7 @@ from app.schemas.checkin import CheckInCreate
 from app.services.checkin_merge import (
     detect_merge_conflicts,
     merge_custom_fields,
+    merge_episode_details,
 )
 
 
@@ -78,6 +79,85 @@ class TestDetectMergeConflicts:
         conflicts = detect_merge_conflicts(existing, incoming)
 
         assert conflicts == []
+
+    def test_returns_no_conflict_when_same_episode_adds_new_detail_keys(self) -> None:
+        existing = CheckIn(
+            episode_status="migraine",
+            episode_details={"nausea": True},
+            custom_fields={},
+        )
+        incoming = CheckInCreate(
+            episode_status="migraine",
+            episode_details={"medication_taken": True},
+        )
+
+        conflicts = detect_merge_conflicts(existing, incoming)
+
+        assert conflicts == []
+
+    def test_flags_specific_field_when_same_episode_detail_key_differs(self) -> None:
+        existing = CheckIn(
+            episode_status="migraine",
+            episode_details={"nausea": False},
+            custom_fields={},
+        )
+        incoming = CheckInCreate(
+            episode_status="migraine",
+            episode_details={"nausea": True},
+        )
+
+        conflicts = detect_merge_conflicts(existing, incoming)
+
+        assert len(conflicts) == 1
+        assert conflicts[0].field == "nausea"
+
+    def test_skips_episode_detail_conflicts_when_episode_status_changes(self) -> None:
+        existing = CheckIn(
+            episode_status="headache",
+            episode_details={"intensity": "light"},
+            custom_fields={},
+        )
+        incoming = CheckInCreate(
+            episode_status="migraine",
+            episode_details={"nausea": True},
+        )
+
+        conflicts = detect_merge_conflicts(existing, incoming)
+
+        assert len(conflicts) == 1
+        assert conflicts[0].field == "episode_status"
+
+
+class TestMergeEpisodeDetails:
+    def test_merges_non_overlapping_details_for_same_episode_status(self) -> None:
+        merged = merge_episode_details(
+            existing_status="migraine",
+            existing_details={"nausea": True},
+            incoming_status="migraine",
+            incoming_details={"medication_taken": True},
+        )
+
+        assert merged == {"nausea": True, "medication_taken": True}
+
+    def test_replaces_old_details_when_episode_status_changes(self) -> None:
+        merged = merge_episode_details(
+            existing_status="headache",
+            existing_details={"intensity": "medium"},
+            incoming_status="migraine",
+            incoming_details={"nausea": True},
+        )
+
+        assert merged == {"nausea": True}
+
+    def test_clears_episode_details_when_status_changes_to_crystal_clear(self) -> None:
+        merged = merge_episode_details(
+            existing_status="migraine",
+            existing_details={"nausea": True},
+            incoming_status="crystal_clear",
+            incoming_details={},
+        )
+
+        assert merged == {}
 
 
 class TestMergeCustomFields:

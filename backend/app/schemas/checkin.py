@@ -125,11 +125,17 @@ class CheckInCreate(BaseModel):
                     "Headaches use intensity (light, medium, severe) rather than pain_severity"
                 )
             validated_headache = HeadacheDetails.model_validate(self.episode_details)
-            self.episode_details = validated_headache.model_dump(exclude_none=True)
+            self.episode_details = validated_headache.model_dump(
+                exclude_none=True,
+                exclude_unset=True,
+            )
             return self
 
         validated_migraine = MigraineDetails.model_validate(self.episode_details)
-        self.episode_details = validated_migraine.model_dump(exclude_none=True)
+        self.episode_details = validated_migraine.model_dump(
+            exclude_none=True,
+            exclude_unset=True,
+        )
         return self
 
 

@@ -10,6 +10,7 @@ from app.services.checkin_merge import (
     CheckInConflictError,
     detect_merge_conflicts,
     merge_custom_fields,
+    merge_episode_details,
 )
 
 
@@ -62,16 +63,18 @@ def _apply_merge_to_existing(
     payload: CheckInCreate,
 ) -> CheckIn:
     if payload.episode_status is not None:
+        existing.episode_details = merge_episode_details(
+            existing_status=existing.episode_status,
+            existing_details=existing.episode_details or {},
+            incoming_status=payload.episode_status,
+            incoming_details=payload.episode_details,
+        )
         existing.episode_status = payload.episode_status
         if payload.episode_status == "migraine":
-            existing.pain_severity = payload.pain_severity
-            existing.episode_details = dict(payload.episode_details)
-        elif payload.episode_status == "headache":
-            existing.pain_severity = None
-            existing.episode_details = dict(payload.episode_details)
+            if payload.pain_severity is not None:
+                existing.pain_severity = payload.pain_severity
         else:
             existing.pain_severity = None
-            existing.episode_details = {}
 
     if payload.sleep_hours is not None:
         existing.sleep_hours = payload.sleep_hours
