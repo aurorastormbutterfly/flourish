@@ -6,9 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import { ApiError } from "@/lib/api";
 
 import {
   loginUser,
@@ -22,6 +25,8 @@ import {
 } from "@/lib/auth";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+
+const ACCESS_TOKEN_REFRESH_INTERVAL_MS = 12 * 60 * 1000;
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -48,8 +53,10 @@ export function AuthProvider({
   );
   const [user, setUser] = useState<AuthUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const lastRefreshedAtRef = useRef<number>(0);
 
   const applySession = useCallback((session: AuthSession): AuthUser => {
+    lastRefreshedAtRef.current = Date.now();
     setUser(session.user);
     setAccessToken(session.access_token);
     setStatus("authenticated");
@@ -57,6 +64,7 @@ export function AuthProvider({
   }, []);
 
   const clearSession = useCallback(() => {
+    lastRefreshedAtRef.current = 0;
     setUser(null);
     setAccessToken(null);
     setStatus("unauthenticated");
@@ -83,6 +91,49 @@ export function AuthProvider({
     void restoreSession();
     return () => controller.abort();
   }, [applySession, clearSession, skipInitialRefresh]);
+
+  useEffect(() => {
+    if (status !== "authenticated") {
+      return;
+    }
+
+    let isMounted = true;
+
+    async function refreshSilently() {
+      try {
+        const session = await refreshAuthSession();
+        if (isMounted) {
+          applySession(session);
+        }
+      } catch (error) {
+        if (isMounted && error instanceof ApiError && error.status === 401) {
+          clearSession();
+        }
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+      const elapsed = Date.now() - lastRefreshedAtRef.current;
+      if (elapsed >= ACCESS_TOKEN_REFRESH_INTERVAL_MS) {
+        void refreshSilently();
+      }
+    }
+
+    const intervalId = window.setInterval(
+      () => void refreshSilently(),
+      ACCESS_TOKEN_REFRESH_INTERVAL_MS,
+    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [applySession, clearSession, status]);
 
   const login = useCallback(
     async (payload: LoginPayload): Promise<AuthUser> => {
