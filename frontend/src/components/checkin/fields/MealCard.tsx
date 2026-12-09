@@ -1,17 +1,26 @@
 "use client";
 
 import {
-  MEAL_TYPE_OPTIONS,
-  MEAL_UPDATE_MODE_OPTIONS,
-} from "@/components/checkin/checkinOptions";
-import {
   Button,
   CheckboxField,
   SelectField,
   TextField,
   type SelectOption,
 } from "@/components/form/FormFields";
-import type { MealDraft, MealType } from "@/lib/meals";
+import type { MealDraft, MealType, MealUpdateMode } from "@/lib/meals";
+
+const MEAL_TYPE_OPTIONS: ReadonlyArray<SelectOption<MealType>> = [
+  { value: "breakfast", label: "Breakfast" },
+  { value: "brunch", label: "Brunch" },
+  { value: "lunch", label: "Lunch" },
+  { value: "dinner", label: "Dinner" },
+  { value: "snack", label: "Snack" },
+];
+
+const MEAL_UPDATE_MODE_OPTIONS: ReadonlyArray<SelectOption<MealUpdateMode>> = [
+  { value: "add", label: "Add to meal" },
+  { value: "replace", label: "Replace meal" },
+];
 
 interface MealCardProps {
   meal: MealDraft;

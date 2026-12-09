@@ -214,3 +214,88 @@ export function Button({
     </button>
   );
 }
+
+interface RadioGroupFieldProps<T extends string> {
+  legend: string;
+  name: string;
+  value: T;
+  options: ReadonlyArray<SelectOption<T>>;
+  onChange: (nextValue: T) => void;
+}
+
+export function RadioGroupField<T extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: RadioGroupFieldProps<T>) {
+  return (
+    <fieldset className={styles.fieldset}>
+      <legend className={styles.legend}>{legend}</legend>
+      <div className={styles.radioGrid}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.radioLabel}>
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              className={styles.visuallyHiddenInput}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+interface RangeFieldProps {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  readout: string;
+  valueText?: string;
+  onChange: (nextValue: number) => void;
+}
+
+export function RangeField({
+  id,
+  label,
+  min,
+  max,
+  step = 1,
+  value,
+  readout,
+  valueText,
+  onChange,
+}: RangeFieldProps) {
+  return (
+    <div className={styles.rangeField}>
+      <label htmlFor={id} className={styles.legend}>
+        {label}
+      </label>
+      <div className={styles.rangeRow}>
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-valuetext={valueText}
+          onChange={(event) => onChange(Number(event.target.value))}
+          className={styles.rangeInput}
+        />
+        <output htmlFor={id} className={styles.rangeReadout}>
+          {readout}
+        </output>
+      </div>
+    </div>
+  );
+}

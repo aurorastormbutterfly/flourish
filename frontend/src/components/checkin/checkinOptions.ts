@@ -1,16 +1,12 @@
 import type { SelectOption } from "@/components/form/FormFields";
-import type {
-  EpisodeStatus,
-  HeadacheIntensity,
-  MedicationCategory,
-} from "@/lib/checkins";
-import type { MealType, MealUpdateMode } from "@/lib/meals";
+import type { EpisodeStatus, MedicationCategory } from "@/lib/checkins";
 
 export type SleepQuality = "" | "none" | "poor" | "ok" | "good";
 export type ExerciseIntensity = "" | "light" | "moderate" | "intense";
 export type DayType = "" | "work_day" | "day_off";
 export type StressLevel = "" | "low" | "moderate" | "high";
 export type MedicationResponse = "unsure" | "yes" | "no";
+export type MigraineFlagKey = "withAura" | "nausea" | "vomiting";
 
 export interface MedicationDraft {
   id: string;
@@ -32,72 +28,35 @@ export const HEAD_STATUS_OPTIONS: ReadonlyArray<SelectOption<EpisodeStatus>> = [
   { value: "migraine", label: "Migraine" },
 ];
 
-export const HEADACHE_INTENSITY_OPTIONS: ReadonlyArray<
-  SelectOption<HeadacheIntensity>
-> = [
-  { value: "light", label: "Light" },
-  { value: "medium", label: "Medium" },
-  { value: "severe", label: "Severe" },
+export const MIGRAINE_SYMPTOM_FLAGS: ReadonlyArray<{
+  key: MigraineFlagKey;
+  label: string;
+}> = [
+  { key: "withAura", label: "With aura" },
+  { key: "nausea", label: "Nausea" },
+  { key: "vomiting", label: "Vomiting" },
 ];
 
-export const SLEEP_QUALITY_OPTIONS: ReadonlyArray<
-  SelectOption<Exclude<SleepQuality, "">>
-> = [
-  { value: "none", label: "None" },
-  { value: "poor", label: "Poor" },
-  { value: "ok", label: "OK" },
-  { value: "good", label: "Good" },
-];
+const CONFLICT_FIELD_LABELS: Record<string, string> = {
+  episode_status: "Head status",
+  intensity: "Headache intensity",
+  sleep_hours: "Sleep (hours)",
+  bedtime: "Bedtime (approx.)",
+  woke_in_night: "Woke up in the night",
+  night_wakeups: "Approx. times woken",
+  water_litres: "Water / fluids (litres)",
+  exercise_aerobic_mins: "Aerobic / cardio (mins)",
+  exercise_anaerobic_mins: "Anaerobic / strength & stretching (mins)",
+  duration_hours: "Duration (hours)",
+  duration_pre_meds_hours: "Duration before meds (hours)",
+  duration_post_meds_hours: "Duration after meds (hours)",
+};
 
-export const EXERCISE_INTENSITY_OPTIONS: ReadonlyArray<
-  SelectOption<Exclude<ExerciseIntensity, "">>
-> = [
-  { value: "light", label: "Light" },
-  { value: "moderate", label: "Moderate" },
-  { value: "intense", label: "Intense" },
-];
-
-export const MEAL_TYPE_OPTIONS: ReadonlyArray<SelectOption<MealType>> = [
-  { value: "breakfast", label: "Breakfast" },
-  { value: "brunch", label: "Brunch" },
-  { value: "lunch", label: "Lunch" },
-  { value: "dinner", label: "Dinner" },
-  { value: "snack", label: "Snack" },
-];
-
-export const MEAL_UPDATE_MODE_OPTIONS: ReadonlyArray<
-  SelectOption<MealUpdateMode>
-> = [
-  { value: "add", label: "Add to meal" },
-  { value: "replace", label: "Replace meal" },
-];
-
-export const DAY_TYPE_OPTIONS: ReadonlyArray<
-  SelectOption<Exclude<DayType, "">>
-> = [
-  { value: "work_day", label: "Work day" },
-  { value: "day_off", label: "Day off" },
-];
-
-export const STRESS_LEVEL_OPTIONS: ReadonlyArray<
-  SelectOption<Exclude<StressLevel, "">>
-> = [
-  { value: "low", label: "Low" },
-  { value: "moderate", label: "Moderate" },
-  { value: "high", label: "High" },
-];
-
-export const MEDICATION_RESPONSE_OPTIONS: ReadonlyArray<
-  SelectOption<MedicationResponse>
-> = [
-  { value: "unsure", label: "Not sure" },
-  { value: "yes", label: "Yes" },
-  { value: "no", label: "No" },
-];
-
-export const COMMON_PAINKILLERS: readonly string[] = [
-  "Paracetamol",
-  "Ibuprofen",
-  "Aspirin",
-  "Codeine",
-];
+export function getCheckInFieldLabel(apiFieldName: string): string {
+  const knownLabel = CONFLICT_FIELD_LABELS[apiFieldName];
+  if (knownLabel !== undefined) {
+    return knownLabel;
+  }
+  const spaced = apiFieldName.replace(/_/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}

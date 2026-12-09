@@ -1,9 +1,8 @@
 "use client";
 
-import {
-  MEDICATION_RESPONSE_OPTIONS,
-  type MedicationDraft,
-  type MedicationResponse,
+import type {
+  MedicationDraft,
+  MedicationResponse,
 } from "@/components/checkin/checkinOptions";
 import {
   Button,
@@ -12,6 +11,14 @@ import {
   type SelectOption,
 } from "@/components/form/FormFields";
 import type { MedicationCategory } from "@/lib/checkins";
+
+const MEDICATION_RESPONSE_OPTIONS: ReadonlyArray<
+  SelectOption<MedicationResponse>
+> = [
+  { value: "unsure", label: "Not sure" },
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+];
 
 interface MedicationCardProps {
   medication: MedicationDraft;

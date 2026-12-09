@@ -5,7 +5,7 @@ import { Button } from "@/components/form/FormFields";
 import { formatConflictValue, type FieldConflict } from "@/lib/checkins";
 import { formatMealTypeLabel, type DuplicateMealMatch } from "@/lib/meals";
 import styles from "../CheckInForm.module.scss";
-import { getCheckInFieldLabel } from "./checkinConfig";
+import { getCheckInFieldLabel } from "./checkinOptions";
 
 interface CheckInDialogsProps {
   pendingMealMatch: DuplicateMealMatch | null;

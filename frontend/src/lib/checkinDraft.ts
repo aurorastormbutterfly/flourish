@@ -1,8 +1,8 @@
-import type { MigraineFlagKey } from "@/components/checkin/checkinConfig";
 import type {
   DayType,
   ExerciseIntensity,
   MedicationDraft,
+  MigraineFlagKey,
   SleepQuality,
   StressLevel,
   SymptomDraft,

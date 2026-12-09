@@ -2,21 +2,17 @@
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
-  DEFAULT_CONTEXT_FIELDS,
-  DEFAULT_DAILY_SECTIONS,
-  MIGRAINE_SYMPTOM_FLAGS,
-} from "@/components/checkin/checkinConfig";
-import {
   HEAD_STATUS_OPTIONS,
-  HEADACHE_INTENSITY_OPTIONS,
+  MIGRAINE_SYMPTOM_FLAGS,
   type MedicationDraft,
   type SymptomDraft,
 } from "@/components/checkin/checkinOptions";
+import { FreeTextUpdateReviewDailyFields } from "@/components/checkin/FreeTextUpdateReviewDailyFields";
 import { DurationField } from "@/components/checkin/fields/DurationField";
+import { HEADACHE_INTENSITY_OPTIONS } from "@/components/checkin/fields/HeadacheIntensityField";
 import { MealCard } from "@/components/checkin/fields/MealCard";
 import { MedicationCard } from "@/components/checkin/fields/MedicationCard";
 import { SymptomCard } from "@/components/checkin/fields/SymptomCard";
-import { ConfigField } from "@/components/form/ConfigField";
 import {
   Button,
   CheckboxField,
@@ -31,11 +27,6 @@ import type {
 import type { EpisodeStatus, HeadacheIntensity } from "@/lib/checkins";
 import type { MealDraft } from "@/lib/meals";
 import styles from "./ExtractionReviewDialog.module.scss";
-
-const ALL_DAILY_FIELD_CONFIGS = [
-  ...DEFAULT_DAILY_SECTIONS.flatMap((section) => section.fields),
-  ...DEFAULT_CONTEXT_FIELDS,
-];
 
 interface ExtractionReviewDialogProps {
   review: ExtractedReviewDraft;
@@ -99,10 +90,7 @@ export function ExtractionReviewDialog({
     });
   }
 
-  const visibleDailyConfigs = ALL_DAILY_FIELD_CONFIGS.filter((config) =>
-    review.extractedDailyKeys.has(config.key),
-  );
-
+  const daily = review.dailyLog;
   const visibleEpisodeFlags =
     review.episode.status === "migraine"
       ? MIGRAINE_SYMPTOM_FLAGS.filter((flag) =>
@@ -115,7 +103,7 @@ export function ExtractionReviewDialog({
 
   const hasAnyStructuredField =
     review.hasEpisode ||
-    visibleDailyConfigs.length > 0 ||
+    review.extractedDailyKeys.size > 0 ||
     review.hasCycleDay ||
     review.hasMeals;
 
@@ -231,28 +219,12 @@ export function ExtractionReviewDialog({
             />
           )}
 
-          {visibleDailyConfigs.map((config) => (
-            <ConfigField
-              key={config.key}
-              idPrefix="review-"
-              config={config}
-              draft={review.dailyLog}
-              onChange={updateDailyLog}
-            />
-          ))}
-
-          {review.hasCycleDay && (
-            <TextField
-              id="review-cycle-day"
-              label="Cycle day"
-              type="number"
-              min={1}
-              max={40}
-              step={1}
-              value={review.dailyLog.cycleDay}
-              onChange={(cycleDay) => updateDailyLog({ cycleDay })}
-            />
-          )}
+          <FreeTextUpdateReviewDailyFields
+            daily={daily}
+            extractedKeys={review.extractedDailyKeys}
+            hasCycleDay={review.hasCycleDay}
+            onChange={updateDailyLog}
+          />
         </div>
       )}
 
@@ -307,10 +279,10 @@ export function ExtractionReviewDialog({
         </div>
       )}
 
-      {review.hasMeals && review.dailyLog.meals.length > 0 && (
+      {review.hasMeals && daily.meals.length > 0 && (
         <div className={styles.subSection}>
           <p className={styles.subHeading}>Meals</p>
-          {review.dailyLog.meals.map((meal) => (
+          {daily.meals.map((meal) => (
             <MealCard
               key={meal.id}
               meal={meal}
@@ -319,9 +291,7 @@ export function ExtractionReviewDialog({
               onChange={(patch) => updateMeal(meal.id, patch)}
               onRemove={() =>
                 updateDailyLog({
-                  meals: review.dailyLog.meals.filter(
-                    (entry) => entry.id !== meal.id,
-                  ),
+                  meals: daily.meals.filter((entry) => entry.id !== meal.id),
                 })
               }
             />
